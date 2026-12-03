@@ -1,0 +1,150 @@
+{% from "_macros.html" import icon, decision_pill, gauge, div_chart %}
+{% set n = a.narrative %}
+{% set e = a.explanation %}
+{% set af = a.affordability %}
+{% set tone = {'Likely Approved':'good','Likely Rejected':'bad','Needs Further Review':'warn'}[a.recommendation] %}
+{% set th = meta.thresholds %}
+
+<section class="verdict {{ tone }}" aria-labelledby="verdict-h">
+  <div class="badge-ic">{{ icon({'good':'check','bad':'x','warn':'alert'}[tone]) }}</div>
+  <div>
+    <div class="kicker">System recommendation</div>
+    <h1 id="verdict-h">{{ a.recommendation }}</h1>
+    <p>{{ n.headline if a.recommendation == a.model_decision else 'The model\'s estimate was "' ~ a.model_decision ~ '", but additional checks mean a loan officer should look at this application.' }}</p>
+  </div>
+  {{ gauge(a.probability, th.review_low, th.review_high, {'Likely Approved':'good','Likely Rejected':'bad','Needs Further Review':'warn'}[a.model_decision]) }}
+</section>
+
+<div class="alert neutral" style="margin-top:1rem">{{ icon('info') }}<span>{{ n.probability_text }}</span></div>
+
+{% if a.recommendation_reasons | length > 1 %}
+<div class="alert warn" style="margin-top:.75rem">{{ icon('alert') }}<div><b>Why the recommendation differs from the model's estimate</b><ul style="margin:.3rem 0 0;padding-left:1.1rem">{% for r in a.recommendation_reasons %}<li>{{ r }}</li>{% endfor %}</ul></div></div>
+{% endif %}
+{% if e.out_of_range %}
+<div class="alert warn" style="margin-top:.75rem">{{ icon('alert') }}<div><b>Some details are outside what the model was trained on</b>
+<ul style="margin:.3rem 0 0;padding-left:1.1rem">{% for o in e.out_of_range %}
+  {% if o.kind == 'ratio' %}<li>{{ labels.get(o.feature, o.feature) }}: yours is {{ o.value|feat(o.feature) }}; training data ranged from {{ o.min|feat(o.feature) }} to {{ o.max|feat(o.feature) }}.</li>
+  {% elif o.feature == 'loan_term_months' %}<li>{{ labels.get(o.feature, o.feature) }}: yours is {{ (o.value / 12)|round(1) }} years; training data ranged from {{ (o.min / 12)|round(1) }} to {{ (o.max / 12)|round(1) }} years.</li>
+  {% elif o.max > 1000 %}<li>{{ labels.get(o.feature, o.feature) }}: yours is {{ o.value|inr }}; training data ranged from {{ o.min|inr }} to {{ o.max|inr }}.</li>
+  {% else %}<li>{{ labels.get(o.feature, o.feature) }}: yours is {{ o.value|int }}; training data ranged from {{ o.min|int }} to {{ o.max|int }}.</li>{% endif %}
+{% endfor %}</ul>
+<p style="margin-top:.4rem">The estimate is less reliable here, so this application is marked for human review.</p></div></div>
+{% endif %}
+
+<div class="tabs" role="tablist" aria-label="Result details" style="margin-top:1.5rem">
+  <button role="tab" aria-selected="true" aria-controls="tab-plain" id="t-plain">Plain-language explanation</button>
+  <button role="tab" aria-selected="false" aria-controls="tab-afford" id="t-afford" tabindex="-1">Affordability check</button>
+  <button role="tab" aria-selected="false" aria-controls="tab-tech" id="t-tech" tabindex="-1">SHAP & LIME (technical)</button>
+  <button role="tab" aria-selected="false" aria-controls="tab-data" id="t-data" tabindex="-1">Your data</button>
+</div>
+
+<!-- PLAIN LANGUAGE -->
+<div class="tabpanel" role="tabpanel" id="tab-plain" aria-labelledby="t-plain">
+  <div class="grid g2">
+    <section class="card">
+      <div class="card-head"><h2>What influenced this result</h2><span class="source-tag model">{{ icon('cpu') }} From the ML model</span></div>
+      {% for f in n.factors %}
+      <div class="factor {{ 'up' if f.helped else 'down' }}">
+        <div class="dir" aria-hidden="true">{{ icon('up' if f.helped else 'down') }}</div>
+        <div><h4>{{ f.label }} <span class="strength">{{ f.strength }} factor</span><span class="sr-only">{{ 'helped your application' if f.helped else 'weakened your application' }}</span>
+          <span class="pill {{ 'info' if f.helped else 'bad' }}" style="font-size:.7rem">{{ 'Helped' if f.helped else 'Held back' }}</span></h4>
+          <p>{{ f.text }}</p></div>
+      </div>
+      {% else %}<p class="muted">No single factor stood out.</p>{% endfor %}
+      {% for c in n.caveats or [] %}<div class="alert info" style="margin-top:.75rem">{{ icon('info') }}<span>{{ c }}</span></div>{% endfor %}
+      {% if n.not_changeable_note %}<p class="muted" style="font-size:.85rem;margin-top:.75rem">{{ n.not_changeable_note }}</p>{% endif %}
+      <p class="muted" style="font-size:.82rem;margin-top:.75rem">{{ icon('scale') }} {{ n.agreement_text }}</p>
+    </section>
+    <div class="stack">
+      <section class="card">
+        <h2>{{ 'What you could do' if not officer_view else 'Suggestions shown to the applicant' }}</h2>
+        {% for s in n.suggestions %}
+        <div class="sugg"><span class="n">{{ loop.index }}</span><div><p style="margin:0">{{ s.text }}</p>
+          <span class="source-tag {{ 'model' if s.source == 'model' else 'rules' }}" style="margin-top:.35rem">{{ 'Checked with the ML model' if s.source == 'model' else 'Rule-based check' }} · {{ s.about }}</span></div></div>
+        {% else %}
+        <p class="text-2">{{ 'Your application already looks strong. Keep paying EMIs and bills on time to protect your CIBIL score.' if a.model_decision == 'Likely Approved' else 'No change to a single detail clearly improved the estimate in our model.' }}</p>
+        {% endfor %}
+        <p class="muted" style="font-size:.82rem;margin-top:.75rem">Every model-based suggestion was tested by re-running the model with that one change. No single change guarantees approval.</p>
+      </section>
+      <section class="card">
+        <div class="grid g2">
+          <div><h3 style="color:var(--pos)">{{ icon('up') }} Strengths</h3>
+            <ul class="text-2" style="padding-left:1.1rem;margin:0">{% for f in n.positives %}<li>{{ f.label }}</li>{% else %}<li>None among the top factors</li>{% endfor %}</ul></div>
+          <div><h3 style="color:var(--neg)">{{ icon('down') }} Weaknesses</h3>
+            <ul class="text-2" style="padding-left:1.1rem;margin:0">{% for f in n.negatives %}<li>{{ f.label }}</li>{% else %}<li>None among the top factors</li>{% endfor %}</ul></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- AFFORDABILITY -->
+<div class="tabpanel" role="tabpanel" id="tab-afford" aria-labelledby="t-afford" hidden>
+  <section class="card">
+    <div class="card-head"><h2>Affordability check</h2><span class="source-tag rules">Rule-based, not the ML model</span></div>
+    <p class="text-2">The ML model's training data has no information about existing EMIs or collateral value. These checks use standard formulas and common Indian lending guidelines, and are shown separately so the two are never mixed up.</p>
+    <div class="table-wrap"><table class="t">
+      <thead><tr><th>Check</th><th class="num">Value</th><th>Result</th><th>What it means</th></tr></thead>
+      <tbody>{% for c in af.checks %}
+        <tr><td><b>{{ c.name }}</b></td><td class="num">{{ c.value }}</td>
+          <td>{% if c.status == 'info' %}<span class="pill neutral">{{ icon('info') }}Info</span>{% else %}<span class="pill {{ {'ok':'good','warn':'warn','bad':'bad'}[c.status] }}">{{ icon({'ok':'check','warn':'alert','bad':'x'}[c.status]) }}{{ {'ok':'Comfortable','warn':'Stretched','bad':'High risk'}[c.status] }}</span>{% endif %}</td>
+          <td class="text-2" style="font-size:.88rem">{{ c.detail }}</td></tr>
+      {% endfor %}</tbody>
+    </table></div>
+    <p class="muted" style="font-size:.82rem;margin-top:1rem">Interest rate assumed for a {{ af.category_label | lower }}: {{ af.assumed_rate }}% p.a. This is an illustrative figure, not a quote. FOIR limits are set by each lender; RBI does not prescribe one number.</p>
+  </section>
+</div>
+
+<!-- TECHNICAL -->
+<div class="tabpanel" role="tabpanel" id="tab-tech" aria-labelledby="t-tech" hidden>
+  <div class="grid g2">
+    <section class="card">
+      <div class="card-head"><h2>SHAP contributions</h2><span class="chip">{{ e.shap_units }}</span></div>
+      <p class="text-2" style="font-size:.9rem">SHAP splits the model's output for this application into one share per feature. The shares start from the average estimate ({{ '%.1f' % (e.shap_base*100) if e.shap_units == 'probability' else '%.2f' % e.shap_base }}{{ '%' if e.shap_units == 'probability' }}) and add up exactly to this application's result.</p>
+      {{ div_chart(shap_rows, e.shap_units, 'shap') }}
+      <details class="more" style="margin-top:1rem"><summary>SHAP waterfall plot</summary>
+        <img class="figure" loading="lazy" src="{{ url_for('common.waterfall', app_id=a.id) }}" alt="SHAP waterfall plot for this application, showing each feature's contribution from the baseline to the final estimate.">
+      </details>
+    </section>
+    <section class="card">
+      <div class="card-head"><h2>LIME explanation</h2><span class="chip">local weights</span></div>
+      <p class="text-2" style="font-size:.9rem">LIME tests thousands of small variations of this application and fits a simple model to them. Each weight shows how much the applicant's range for that feature (shown under the name) moved the estimate locally.</p>
+      {{ div_chart(lime_rows, 'weight', 'lime') }}
+      <p class="muted" style="font-size:.82rem;margin-top:.75rem">LIME's local model predicted {{ (e.lime_local_pred*100)|round|int }}%, compared with the actual model's {{ (a.probability*100)|round|int }}%.</p>
+    </section>
+  </div>
+  <section class="card">
+    <h2>Do SHAP and LIME agree?</h2>
+    {% set ag = e.agreement %}
+    <div class="grid g4">
+      <div class="stat"><div class="label">Same top factor</div><div class="value" style="font-size:1.4rem">{{ 'Yes' if ag.top_feature_match else 'No' }}</div></div>
+      <div class="stat"><div class="label">Top-3 overlap</div><div class="value" style="font-size:1.4rem">{{ ag.top3_overlap | pct }}</div></div>
+      <div class="stat"><div class="label">Same direction</div><div class="value" style="font-size:1.4rem">{{ ag.sign_agreement | pct }}</div></div>
+      <div class="stat"><div class="label">Rank correlation</div><div class="value" style="font-size:1.4rem">{{ '%.2f' % ag.rank_correlation if ag.rank_correlation is not none else '—' }}</div></div>
+    </div>
+    <p class="text-2" style="font-size:.9rem;margin-top:.75rem">The methods work differently. SHAP gives exact contributions for the tree model, measured against a background sample. LIME is an approximate local fit that groups each feature into ranges and depends on random sampling. They often agree on the main factor and can differ on minor ones. <a href="{{ url_for('common.model_card') }}#xai">Read more</a>.</p>
+  </section>
+</div>
+
+<!-- DATA PROVENANCE -->
+<div class="tabpanel" role="tabpanel" id="tab-data" aria-labelledby="t-data" hidden>
+  <div class="grid g2">
+    <section class="card">
+      <div class="card-head"><h2>Supplied by {{ 'the applicant' if officer_view else 'you' }}</h2><span class="source-tag">{{ icon('user') }} User input</span></div>
+      <div class="kv-3">{% for r in prov.supplied %}<span class="text-2">{{ r.label }}</span><span class="v">{{ r.value }}</span><span class="source-tag {{ 'model' if r.use.startswith('ML model') else ('rules' if r.use == 'Affordability rules' else '') }}">{{ r.use }}</span>{% endfor %}</div>
+    </section>
+    <div class="stack">
+      <section class="card">
+        <div class="card-head"><h2>Calculated by LoanLens</h2><span class="source-tag">{{ icon('cpu') }} Derived</span></div>
+        <div class="kv-3">{% for r in prov.calculated %}<span class="text-2">{{ r.label }}</span><span class="v">{{ r.value }}</span><span class="source-tag {{ 'model' if r.use == 'ML model' else ('rules' if r.use == 'Affordability rules' else '') }}">{{ r.use }}</span>{% endfor %}</div>
+      </section>
+      <section class="card">
+        <div class="card-head"><h2>From uploaded bank statement</h2><span class="source-tag">{{ icon('upload') }} External source</span></div>
+        {% if prov.statement %}<dl class="kv">{% for r in prov.statement %}<dt>{{ r.label }}</dt><dd>{{ r.value }}</dd>{% endfor %}</dl>
+        <p class="muted" style="font-size:.8rem;margin-top:.75rem">Only this summary was stored. The original file was not saved.</p>
+        {% else %}<p class="muted">No statement was uploaded.</p>{% endif %}
+      </section>
+    </div>
+  </div>
+  <p class="muted" style="font-size:.8rem;margin-top:1rem">Scored by the <a href="{{ url_for('common.model_card', m=a.model_key) }}">{{ meta.title | lower }}</a> ({{ meta.model_name }}, trained {{ a.model_version }}). Inputs used by the model: {% for f in meta.selected_features %}{{ labels.get(f, f) }}{{ ', ' if not loop.last }}{% endfor %}.</p>
+</div>

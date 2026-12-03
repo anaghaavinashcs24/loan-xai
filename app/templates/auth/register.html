@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, field %}
+{% block title %}Create account{% endblock %}
+{% block body %}
+<div class="auth">
+  {% include "auth/_art.html" %}
+  <section class="auth-form">
+    <form class="box stack" method="post" novalidate>
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <div>
+        <h2 style="font-size:1.6rem">Create your account</h2>
+        <p class="text-2">For loan applicants. It's free and takes a minute.</p>
+      </div>
+      {{ field('name', 'Full name', errors, form, placeholder='e.g. Priya Sharma') }}
+      {{ field('email', 'Email', errors, form, type='email') }}
+      {{ field('phone', 'Mobile number', errors, form, type='tel', required=False, hint='Optional. Used only to show on your profile.') }}
+      {{ field('password', 'Password', errors, {}, type='password', hint='At least 8 characters, with letters and numbers.') }}
+      {{ field('confirm', 'Confirm password', errors, {}, type='password') }}
+      <div class="field {{ 'has-err' if errors.agree }}">
+        <label class="check"><input type="checkbox" name="agree" {{ 'checked' if form.get('agree') }}> I understand that LoanLens gives educational estimates. It is not a bank and does not make lending decisions.</label>
+        {% if errors.agree %}<span class="err">{{ icon('alert') }}{{ errors.agree }}</span>{% endif %}
+      </div>
+      <button class="btn block">Create account</button>
+      <p class="muted" style="text-align:center">Already registered? <a href="{{ url_for('auth.login') }}">Log in</a></p>
+    </form>
+  </section>
+</div>
+{% endblock %}

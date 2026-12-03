@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+instance/
+catboost_info/
+
+# Raw datasets are not redistributed (the home-loan dataset has no stated licence).
+# Download them as described in README.md §1.
+data/raw/*.csv
+data/processed/
+
+# Console capture from local training runs
+reports/train_all_console.txt

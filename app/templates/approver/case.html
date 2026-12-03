@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, status_pill, decision_pill %}
+{% block title %}Case {{ a.ref }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><span class="crumb"><a href="{{ url_for('approver.queue') }}">Review queue</a> / {{ a.ref }}</span>
+    <h1 style="font-size:1.4rem">{{ a.applicant.name }} · {{ a.affordability.category_label }} of {{ a.inputs.loan_amount | inr }}</h1>
+    <p>{{ status_pill(a.status) }} Submitted {{ a.submitted_at | dt }}{% if a.is_override %} · <span class="pill warn">Override</span>{% endif %}</p></div>
+</div>
+
+<div class="grid g3" style="margin-bottom:1.25rem">
+  <section class="card">
+    <h3>{{ icon('user') }} Applicant</h3>
+    <dl class="kv">
+      <dt>Name</dt><dd>{{ a.applicant.name }}</dd>
+      <dt>Email</dt><dd style="word-break:break-all">{{ a.applicant.email }}</dd>
+      <dt>Mobile</dt><dd>{{ a.applicant.phone or '—' }}</dd>
+      <dt>Age</dt><dd>{{ a.inputs.age | int }}</dd>
+      <dt>Employment</dt><dd>{{ {'salaried':'Salaried','self_employed':'Self-employed','business':'Business owner'}[a.inputs.employment_type] }}, {{ a.inputs.employment_years }} yrs</dd>
+      <dt>Member since</dt><dd>{{ a.applicant.created_at | date }}</dd>
+    </dl>
+  </section>
+  <section class="card">
+    <h3>{{ icon('doc') }} Key figures</h3>
+    <dl class="kv">
+      <dt>Monthly income</dt><dd>{{ a.inputs.monthly_income | inr }}</dd>
+      <dt>Existing EMIs</dt><dd>{{ a.inputs.existing_emi | inr }}</dd>
+      <dt>CIBIL score</dt><dd>{{ a.inputs.cibil_score | int }}</dd>
+      <dt>New EMI (est.)</dt><dd>{{ a.derived.new_emi | inr }}</dd>
+      <dt>FOIR after loan</dt><dd>{{ a.derived.foir | pct }}</dd>
+      <dt>Tenure</dt><dd>{{ a.inputs.tenure_years | int }} years</dd>
+    </dl>
+  </section>
+  <section class="card">
+    <h3>{{ icon('info') }} Context</h3>
+    <p class="text-2" style="font-size:.9rem"><b>Purpose:</b> {{ a.purpose or 'Not given' }}</p>
+    {% if a.applicant_note %}<div class="alert info">{{ icon('user') }}<div><b>Applicant's note</b><p>"{{ a.applicant_note }}"</p></div></div>{% endif %}
+    {% if others %}<p class="text-2" style="font-size:.9rem"><b>Other applications:</b> {% for o in others %}<a href="{{ url_for('approver.case', app_id=o.id) }}">{{ o.ref }}</a> ({{ STATUS_META[o.status].label | lower }}){{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
+  </section>
+</div>
+
+{% include "_explanation.html" %}
+
+<div class="grid g3" style="margin-top:1.5rem">
+  <section class="card span2" id="decide">
+    {% if a.status == 'submitted' %}
+    <h2>Your decision</h2>
+    <p class="text-2">System recommendation: {{ decision_pill(a.recommendation) }}. Write a reason the applicant can understand; they will see it. If your decision goes against the recommendation, it is recorded as an override and needs a fuller reason (at least 40 characters).</p>
+    <form method="post" action="{{ url_for('approver.decide', app_id=a.id) }}" class="stack">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <fieldset style="border:0;padding:0;margin:0"><legend class="sr-only">Decision</legend>
+        <div class="decision-opts">
+          <label class="choice approve"><input type="radio" name="decision" value="approve" required><span>{{ icon('check') }}<b>Approve</b></span></label>
+          <label class="choice info"><input type="radio" name="decision" value="request_info"><span>{{ icon('alert') }}<b>Request more info</b></span></label>
+          <label class="choice reject"><input type="radio" name="decision" value="reject"><span>{{ icon('x') }}<b>Reject</b></span></label>
+        </div>
+      </fieldset>
+      <div class="field"><label for="reason">Reason (shared with applicant)</label>
+        <textarea class="input" id="reason" name="reason" rows="4" required minlength="15" maxlength="2000" placeholder="e.g. Strong repayment history and FOIR within policy. Approved subject to income documents."></textarea></div>
+      <div class="row between">
+        <label class="check"><input type="checkbox" name="next" value="1" checked> Open the next case after saving</label>
+        <button class="btn">Record decision</button>
+      </div>
+    </form>
+    {% elif a.status == 'info_requested' %}
+      <h2>Waiting on applicant</h2><p class="text-2">You asked: "{{ a.officer_reason }}". The case comes back to the queue when the applicant replies.</p>
+    {% elif a.status in ('approved', 'rejected') %}
+      <h2>Decision recorded</h2>
+      <p>{{ status_pill(a.status) }} by {{ a.officer.name if a.officer else '—' }} on {{ a.decided_at | dt }}</p>
+      <p class="text-2">"{{ a.officer_reason }}"</p>
+    {% else %}<h2>Withdrawn</h2><p class="text-2">The applicant withdrew this application.</p>{% endif %}
+  </section>
+  <section class="card" id="audit">
+    <h2>Audit trail</h2>
+    <ul class="timeline">{% for ev in events %}
+      <li><b>{{ ev.action.replace('_', ' ') | capitalize }}</b>{% if ev.action == 'internal_note' %} <span class="chip">internal</span>{% endif %}
+        <div class="when">{{ ev.created_at | dt }} · {{ ev.actor.name if ev.actor else 'system' }}</div>
+        {% if ev.note %}<div class="text-2" style="font-size:.88rem">{{ ev.note }}</div>{% endif %}</li>
+    {% endfor %}</ul>
+    <form method="post" action="{{ url_for('approver.note', app_id=a.id) }}" class="stack">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <div class="field"><label for="inote">Internal note (officers only)</label><textarea class="input" id="inote" name="note" rows="2" maxlength="2000"></textarea></div>
+      <button class="btn secondary sm">Add note</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

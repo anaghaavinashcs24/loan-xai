@@ -1,0 +1,57 @@
+{% macro icon(name) %}<svg class="i" aria-hidden="true"><use href="#i-{{ name }}"/></svg>{% endmacro %}
+
+{% macro decision_pill(d) -%}
+{%- set tone = {'Likely Approved':'good','Likely Rejected':'bad','Needs Further Review':'warn'}.get(d, 'neutral') -%}
+<span class="pill {{ tone }}">{{ icon({'good':'check','bad':'x','warn':'alert'}.get(tone,'info')) }}{{ d }}</span>
+{%- endmacro %}
+
+{% macro status_pill(s) -%}
+{%- set m = STATUS_META[s] -%}
+<span class="pill {{ m.tone }}">{{ icon(m.icon) }}{{ m.label }}</span>
+{%- endmacro %}
+
+{% macro field(name, label, errors, form, type='text', hint=None, money=False, required=True, min=None, max=None, step=None, suffix=None, placeholder='', cls='') %}
+<div class="field {{ 'has-err' if errors.get(name) }} {{ cls }}">
+  <label for="f-{{ name }}">{{ label }}{% if required %} <span aria-hidden="true" class="muted">*</span>{% endif %}</label>
+  {% if money %}<div class="prefix"><span>₹</span>{% elif suffix %}<div class="suffix"><span>{{ suffix }}</span>{% endif %}
+  <input class="input" id="f-{{ name }}" name="{{ name }}"
+    {% if money %}type="text" inputmode="numeric" data-money="1" autocomplete="off"{% else %}type="{{ type }}"{% if type == 'number' %} inputmode="numeric"{% endif %}{% endif %}
+    value="{{ form.get(name, '') if form.get(name) is not none }}"
+    {% if required %}required{% endif %} {% if min is not none %}min="{{ min }}"{% endif %} {% if max is not none %}max="{{ max }}"{% endif %} {% if step %}step="{{ step }}"{% endif %}
+    placeholder="{{ placeholder }}" {% if hint or errors.get(name) %}aria-describedby="h-{{ name }}"{% endif %} {% if errors.get(name) %}aria-invalid="true"{% endif %}>
+  {% if money or suffix %}</div>{% endif %}
+  {% if errors.get(name) %}<span class="err" id="h-{{ name }}">{{ icon('alert') }}{{ errors[name] }}</span>
+  {% elif hint %}<span class="hint" id="h-{{ name }}">{{ hint }}</span>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro gauge(p, lo, hi, tone) %}
+<div class="gauge-wrap">
+  <div class="gauge-num">{{ (p * 100) | round | int }}%<small> estimated chance of approval</small></div>
+  <div class="gauge {{ tone }}" role="img" aria-label="Estimated approval probability {{ (p*100)|round|int }} percent. Review zone between {{ (lo*100)|int }} and {{ (hi*100)|int }} percent.">
+    <div class="zone" style="left: {{ lo*100 }}%; width: {{ (hi-lo)*100 }}%" title="Needs Further Review zone"></div>
+    <div class="fill" style="width: {{ [p*100, 1.5]|max }}%"></div>
+  </div>
+  <div class="gauge-scale"><span>0%</span><span>Review zone {{ (lo*100)|int }}–{{ (hi*100)|int }}%</span><span>100%</span></div>
+</div>
+{% endmacro %}
+
+{% macro div_chart(rows, units, kind='shap') %}
+<div class="div-legend" aria-hidden="true">
+  <span><i class="swatch" style="background:var(--neg)"></i>Pushed towards rejection</span>
+  <span>Pushed towards approval<i class="swatch" style="background:var(--pos)"></i></span>
+</div>
+<div class="div-chart" role="list">
+{% for r in rows %}
+  {% set txt = ('+' if r.pos else '−') ~ ('%.3f' % (r.value|abs)) %}
+  <div class="div-row" role="listitem" data-tip="{{ r.label }}{% if r.rule %} ({{ r.rule }}){% endif %}: {{ txt }} {{ units }} → {{ 'towards approval' if r.pos else 'towards rejection' }}">
+    <div class="name">{{ r.label }}{% if r.rule and kind == 'lime' %}<small>{{ r.rule }}</small>{% endif %}</div>
+    <div class="div-track">
+      <div class="div-bar {{ 'pos' if r.pos else 'neg' }}" style="width: calc({{ r.width / 2 * 0.82 }}% )"></div>
+      {% if r.pos %}<span class="div-val" style="left: calc(50% + {{ r.width / 2 * 0.82 }}% + 6px)">{{ txt }}</span>
+      {% else %}<span class="div-val" style="right: calc(50% + {{ r.width / 2 * 0.82 }}% + 6px)">{{ txt }}</span>{% endif %}
+    </div>
+  </div>
+{% endfor %}
+</div>
+{% endmacro %}

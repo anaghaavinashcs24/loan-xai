@@ -1,0 +1,194 @@
+{
+  "primary": {
+    "rows_in": 4269,
+    "duplicates_removed": 0,
+    "negative_assets_set_to_missing": {
+      "residential_assets_value": 28,
+      "commercial_assets_value": 0,
+      "luxury_assets_value": 0,
+      "bank_asset_value": 0
+    },
+    "missing_after_cleaning": {
+      "residential_assets_value": 28
+    },
+    "rows_out": 4269,
+    "columns": [
+      "loan_id",
+      "no_of_dependents",
+      "education",
+      "self_employed",
+      "income_annum",
+      "loan_amount",
+      "loan_term",
+      "cibil_score",
+      "residential_assets_value",
+      "commercial_assets_value",
+      "luxury_assets_value",
+      "bank_asset_value",
+      "loan_status"
+    ],
+    "class_balance": {
+      "Approved": 0.6222,
+      "Rejected": 0.3778
+    },
+    "numeric_ranges": {
+      "no_of_dependents": {
+        "min": 0.0,
+        "median": 3.0,
+        "max": 5.0
+      },
+      "income_annum": {
+        "min": 200000.0,
+        "median": 5100000.0,
+        "max": 9900000.0
+      },
+      "loan_amount": {
+        "min": 300000.0,
+        "median": 14500000.0,
+        "max": 39500000.0
+      },
+      "loan_term": {
+        "min": 2.0,
+        "median": 10.0,
+        "max": 20.0
+      },
+      "cibil_score": {
+        "min": 300.0,
+        "median": 600.0,
+        "max": 900.0
+      },
+      "residential_assets_value": {
+        "min": 0.0,
+        "median": 5700000.0,
+        "max": 29100000.0
+      },
+      "commercial_assets_value": {
+        "min": 0.0,
+        "median": 3700000.0,
+        "max": 19400000.0
+      },
+      "luxury_assets_value": {
+        "min": 300000.0,
+        "median": 14600000.0,
+        "max": 39200000.0
+      },
+      "bank_asset_value": {
+        "min": 0.0,
+        "median": 4600000.0,
+        "max": 14700000.0
+      }
+    },
+    "single_feature_auc": {
+      "no_of_dependents": 0.5106,
+      "income_annum": 0.509,
+      "loan_amount": 0.5075,
+      "loan_term": 0.568,
+      "cibil_score": 0.9595,
+      "residential_assets_value": 0.5106,
+      "commercial_assets_value": 0.5054,
+      "luxury_assets_value": 0.5103,
+      "bank_asset_value": 0.5059
+    },
+    "approval_rate_cibil_ge_550": 0.9948,
+    "approval_rate_cibil_lt_550": 0.1036,
+    "cibil_ge_550_rejections": 13,
+    "cibil_ge_550_rejections_with_assets_below_loan": 11,
+    "approval_rate_cibil_ge_550_assets_below_loan": 0.0,
+    "rows_cibil_ge_550_assets_below_loan": 11,
+    "loan_term_values": [
+      2,
+      4,
+      6,
+      8,
+      10,
+      12,
+      14,
+      16,
+      18,
+      20
+    ],
+    "share_multiple_of_1_lakh": {
+      "income_annum": 1.0,
+      "loan_amount": 1.0,
+      "residential_assets_value": 1.0,
+      "commercial_assets_value": 1.0,
+      "luxury_assets_value": 1.0,
+      "bank_asset_value": 1.0
+    },
+    "highly_correlated_pairs": [
+      [
+        "income_annum",
+        "loan_amount",
+        0.927
+      ],
+      [
+        "income_annum",
+        "luxury_assets_value",
+        0.929
+      ],
+      [
+        "income_annum",
+        "bank_asset_value",
+        0.851
+      ],
+      [
+        "loan_amount",
+        "luxury_assets_value",
+        0.861
+      ]
+    ],
+    "iqr_outliers": {
+      "no_of_dependents": 0,
+      "income_annum": 0,
+      "loan_amount": 0,
+      "loan_term": 0,
+      "cibil_score": 0,
+      "residential_assets_value": 47,
+      "commercial_assets_value": 37,
+      "luxury_assets_value": 0,
+      "bank_asset_value": 5
+    }
+  },
+  "secondary": {
+    "rows": 614,
+    "columns": [
+      "Loan_ID",
+      "Gender",
+      "Married",
+      "Dependents",
+      "Education",
+      "Self_Employed",
+      "ApplicantIncome",
+      "CoapplicantIncome",
+      "LoanAmount",
+      "Loan_Amount_Term",
+      "Credit_History",
+      "Property_Area",
+      "Loan_Status"
+    ],
+    "duplicates": 0,
+    "missing": {
+      "Gender": 13,
+      "Married": 3,
+      "Dependents": 15,
+      "Self_Employed": 32,
+      "LoanAmount": 22,
+      "Loan_Amount_Term": 14,
+      "Credit_History": 50
+    },
+    "class_balance": {
+      "Y": 0.6873,
+      "N": 0.3127
+    },
+    "single_feature_auc": {
+      "ApplicantIncome": 0.5026,
+      "CoapplicantIncome": 0.5208,
+      "LoanAmount": 0.5219,
+      "Credit_History": 0.72
+    },
+    "approval_rate_by_credit_history": {
+      "0.0": 0.0787,
+      "1.0": 0.7958
+    }
+  }
+}

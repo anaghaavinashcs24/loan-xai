@@ -1,0 +1,182 @@
+{
+  "profile": "home",
+  "title": "Home loan model",
+  "categories_served": [
+    "home"
+  ],
+  "trained_at": "2026-12-03T14:43:20+00:00",
+  "dataset": {
+    "name": "Loan Prediction Problem \u2013 Dream Housing Finance (Analytics Vidhya practice dataset, Kaggle mirror)",
+    "short": "Dream Housing Finance home loans",
+    "licence": "Not stated by the publisher (public practice dataset; educational use)",
+    "rows": 614,
+    "train_rows": 491,
+    "test_rows": 123,
+    "approved_share": 0.6872964169381107,
+    "cleaning": {
+      "rows_in": 614,
+      "missing_before_cleaning": {
+        "gender": 13,
+        "married": 3,
+        "dependents": 15,
+        "self_employed": 32,
+        "loan_amount": 22,
+        "loan_term_months": 14,
+        "credit_history": 50
+      },
+      "duplicates_removed": 0,
+      "credit_history_levels": {
+        "Yes": 475,
+        "No": 89,
+        "No record": 50
+      },
+      "missing_after_cleaning": {
+        "dependents": 15,
+        "self_employed": 32,
+        "loan_amount": 22,
+        "loan_term_months": 14
+      },
+      "rows_out": 614
+    }
+  },
+  "warning": "This model is trained on 614 real home-loan applications from an Indian housing-finance company, published as a public practice dataset about a decade ago. The data is small, its money units are not documented, and its credit information is a yes/no flag rather than a CIBIL score. Its accuracy is therefore modest, and it should be read as a rough, educational estimate.",
+  "limitations": [
+    "It only learned from home-loan applications; it is not used for other loan categories.",
+    "Income and loan amounts are only used as ratios (loan-to-income, repayment-to-income, co-applicant share), because the source data's money units and price level differ from today's. Absolute amounts never enter the model.",
+    "Credit information is a yes / no / no-record flag (\"meets lender guidelines\"), not a CIBIL score. Your CIBIL score is shown to the loan officer but is not a model input.",
+    "Gender and marital status exist in the data but are deliberately excluded from the model; they are used only to audit fairness.",
+    "It doesn't know your existing EMIs or the property value. Those are covered by the rule-based affordability and RBI loan-to-value checks."
+  ],
+  "sensitive_note": "Gender and marital status are present in this dataset. They are excluded from the model and audited below. Property area is a model input and is audited too.",
+  "model_name": "LightGBM",
+  "model_params": {
+    "class_weight": "balanced",
+    "colsample_bytree": 0.8545641645055122,
+    "learning_rate": 0.025644046794293652,
+    "min_child_samples": 36,
+    "n_estimators": 487,
+    "num_leaves": 33,
+    "reg_lambda": 0.0036084925884026665,
+    "subsample": 0.8417669517111269,
+    "subsample_freq": 1
+  },
+  "selected_features": [
+    "credit_history",
+    "property_area",
+    "coapplicant_share"
+  ],
+  "thresholds": {
+    "decision": 0.552,
+    "review_low": 0.28,
+    "review_high": 0.7,
+    "data_driven_band": [
+      0.28,
+      0.55
+    ],
+    "policy_band": [
+      0.3,
+      0.7
+    ],
+    "band_target_precision": 0.85
+  },
+  "training_ranges": {
+    "dependents": {
+      "min": 0.0,
+      "max": 3.0
+    },
+    "applicant_income": {
+      "min": 150.0,
+      "max": 81000.0
+    },
+    "coapplicant_income": {
+      "min": 0.0,
+      "max": 41667.0
+    },
+    "loan_amount": {
+      "min": 9000.0,
+      "max": 700000.0
+    },
+    "loan_term_months": {
+      "min": 12.0,
+      "max": 480.0
+    }
+  },
+  "engineered_ranges": {
+    "loan_to_income": {
+      "min": 0.21024304095534438,
+      "max": 6.892637041842361
+    },
+    "instalment_to_income": {
+      "min": 0.007008101365178146,
+      "max": 1.2368731845893581
+    },
+    "coapplicant_share": {
+      "min": 0.0,
+      "max": 0.9901147731863222
+    }
+  },
+  "term_col": "loan_term_months",
+  "term_unit": "months",
+  "term_values": [
+    12,
+    36,
+    60,
+    84,
+    120,
+    180,
+    240,
+    300,
+    360,
+    480
+  ],
+  "categories": {
+    "education": [
+      "Graduate",
+      "Not Graduate"
+    ],
+    "self_employed": [
+      "No",
+      "Yes"
+    ],
+    "credit_history": [
+      "No",
+      "No record",
+      "Yes"
+    ],
+    "property_area": [
+      "Rural",
+      "Semiurban",
+      "Urban"
+    ]
+  },
+  "test_metrics": {
+    "accuracy": 0.7317073170731707,
+    "precision": 0.8823529411764706,
+    "recall": 0.7058823529411765,
+    "f1": 0.7843137254901961,
+    "roc_auc": 0.8527863777089782,
+    "pr_auc": 0.9090154189692031,
+    "brier": 0.14517553161855762,
+    "false_approval_rate": 0.21052631578947367,
+    "false_rejection_rate": 0.29411764705882354,
+    "confusion_matrix": {
+      "tn": 30,
+      "fp": 8,
+      "fn": 25,
+      "tp": 60
+    }
+  },
+  "review_band_test": {
+    "share_routed_to_review": 0.4146341463414634,
+    "accuracy_outside_band": 0.9305555555555556,
+    "approved_by_model": 50,
+    "rejected_by_model": 22,
+    "false_approvals_outside_band": 4,
+    "false_rejections_outside_band": 1
+  },
+  "versions": {
+    "python": "3.12.10",
+    "sklearn": "1.9.1",
+    "shap": "0.54.1"
+  }
+}

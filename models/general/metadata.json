@@ -1,0 +1,185 @@
+{
+  "profile": "general",
+  "title": "General loan eligibility model",
+  "categories_served": [
+    "personal",
+    "education",
+    "vehicle",
+    "business"
+  ],
+  "trained_at": "2026-12-03T14:36:53+00:00",
+  "dataset": {
+    "name": "Loan Approval Prediction Dataset (Kaggle: architsharma01/loan-approval-prediction-dataset)",
+    "short": "Kaggle Loan Approval Prediction",
+    "licence": "MIT",
+    "rows": 4269,
+    "train_rows": 3415,
+    "test_rows": 854,
+    "approved_share": 0.622159756383228,
+    "cleaning": {
+      "rows_in": 4269,
+      "duplicates_removed": 0,
+      "negative_assets_set_to_missing": {
+        "residential_assets_value": 28,
+        "commercial_assets_value": 0,
+        "luxury_assets_value": 0,
+        "bank_asset_value": 0
+      },
+      "missing_after_cleaning": {
+        "residential_assets_value": 28
+      },
+      "rows_out": 4269
+    }
+  },
+  "warning": "The training dataset is public and its source is undocumented. In it, the CIBIL score almost fully determines the outcome, and every amount is a round multiple of \u20b91 lakh, which suggests synthetic data. The very high scores below show that the model learned this dataset's pattern. They do not show how a real bank or NBFC would decide.",
+  "limitations": [
+    "It can't tell personal, education, vehicle and business loans apart: the training data has no loan category. It is used for these categories as a general eligibility estimate only.",
+    "It doesn't know your existing EMIs, age, employment tenure or repayment history. EMIs and collateral are covered by the separate rule-based affordability check.",
+    "It only counts assets you already own, not the vehicle or property a loan would buy.",
+    "Its estimates are less reliable for incomes, loan sizes or tenures outside the training range. The app warns you when this happens."
+  ],
+  "sensitive_note": "The dataset contains no gender, religion, caste or marital-status fields, so those cannot be audited (or used).",
+  "model_name": "Decision Tree",
+  "model_params": {
+    "class_weight": "balanced",
+    "criterion": "gini",
+    "max_depth": 8,
+    "min_samples_leaf": 8
+  },
+  "selected_features": [
+    "cibil_score",
+    "loan_term",
+    "loan_amount",
+    "income_annum",
+    "residential_assets_value",
+    "commercial_assets_value",
+    "luxury_assets_value",
+    "bank_asset_value",
+    "loan_to_income",
+    "assets_to_loan"
+  ],
+  "thresholds": {
+    "decision": 0.503,
+    "review_low": 0.3,
+    "review_high": 0.7,
+    "data_driven_band": [
+      0.48,
+      0.5
+    ],
+    "policy_band": [
+      0.3,
+      0.7
+    ],
+    "band_target_precision": 0.97
+  },
+  "training_ranges": {
+    "no_of_dependents": {
+      "min": 0.0,
+      "max": 5.0
+    },
+    "income_annum": {
+      "min": 200000.0,
+      "max": 9900000.0
+    },
+    "loan_amount": {
+      "min": 300000.0,
+      "max": 39500000.0
+    },
+    "loan_term": {
+      "min": 2.0,
+      "max": 20.0
+    },
+    "cibil_score": {
+      "min": 300.0,
+      "max": 900.0
+    },
+    "residential_assets_value": {
+      "min": 0.0,
+      "max": 29100000.0
+    },
+    "commercial_assets_value": {
+      "min": 0.0,
+      "max": 19400000.0
+    },
+    "luxury_assets_value": {
+      "min": 300000.0,
+      "max": 39200000.0
+    },
+    "bank_asset_value": {
+      "min": 0.0,
+      "max": 14700000.0
+    }
+  },
+  "engineered_ranges": {
+    "loan_to_income": {
+      "min": 1.5,
+      "max": 4.0
+    },
+    "total_assets": {
+      "min": 500000.0,
+      "max": 90700000.0
+    },
+    "assets_to_loan": {
+      "min": 0.75,
+      "max": 5.666666666666667
+    },
+    "annual_principal_to_income": {
+      "min": 0.075,
+      "max": 2.0
+    }
+  },
+  "term_col": "loan_term",
+  "term_unit": "years",
+  "term_values": [
+    2,
+    4,
+    6,
+    8,
+    10,
+    12,
+    14,
+    16,
+    18,
+    20
+  ],
+  "categories": {
+    "education": [
+      "Graduate",
+      "Not Graduate"
+    ],
+    "self_employed": [
+      "No",
+      "Yes"
+    ]
+  },
+  "test_metrics": {
+    "accuracy": 0.9953161592505855,
+    "precision": 0.9925233644859813,
+    "recall": 1.0,
+    "f1": 0.9962476547842402,
+    "roc_auc": 0.9999854238454228,
+    "pr_auc": 0.9999859197071299,
+    "brier": 0.0020010004904136677,
+    "false_approval_rate": 0.01238390092879257,
+    "false_rejection_rate": 0.0,
+    "confusion_matrix": {
+      "tn": 319,
+      "fp": 4,
+      "fn": 0,
+      "tp": 531
+    }
+  },
+  "review_band_test": {
+    "share_routed_to_review": 0.00585480093676815,
+    "accuracy_outside_band": 1.0,
+    "approved_by_model": 530,
+    "rejected_by_model": 319,
+    "false_approvals_outside_band": 0,
+    "false_rejections_outside_band": 0
+  },
+  "versions": {
+    "python": "3.12.10",
+    "sklearn": "1.9.1",
+    "shap": "0.54.1"
+  }
+}

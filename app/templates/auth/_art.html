@@ -1,0 +1,19 @@
+{% from "_macros.html" import icon %}
+<section class="auth-art">
+  <a class="brand" href="{{ url_for('common.index') }}" style="color:#fff"><span class="logo" style="background:rgba(255,255,255,.18)">{{ icon('lens') }}</span>LoanLens</a>
+  <div>
+    <h1>Know where your loan application stands, and why.</h1>
+    <p>LoanLens estimates your chance of loan approval and explains the result in plain English. It shows which factors helped, which held you back, and what you could realistically change.</p>
+    <div class="feat">
+      <div>{{ icon('bulb') }}<span><b>Clear reasons.</b> Every estimate comes with its top factors, explained without jargon.</span></div>
+      <div>{{ icon('scale') }}<span><b>Two explanation methods.</b> SHAP and LIME are shown side by side, so you can see when they agree.</span></div>
+      <div>{{ icon('shield') }}<span><b>A human makes the final call.</b> A loan officer reviews every submitted application. We never ask for bank passwords, PINs or OTPs.</span></div>
+    </div>
+  </div>
+  <div class="preview-card" aria-hidden="true">
+    <div class="r"><span>Monthly income</span><b>₹45,000</b></div>
+    <div class="r"><span>Existing EMIs</span><b>₹12,000</b></div>
+    <div class="r"><span>CIBIL score</span><b>762</b></div>
+    <div class="r" style="border-top:1px solid rgba(255,255,255,.25);margin-top:.4rem;padding-top:.6rem"><span>Top factor</span><b>CIBIL score ↑</b></div>
+  </div>
+</section>

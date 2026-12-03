@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}How the models work{% endblock %}
+{% block content %}
+{% set tm = meta.test_metrics %}{% set th = meta.thresholds %}
+<div class="page-head"><div><h1>How the models work</h1>
+  <p>Model cards: what each model was trained on, how well it performs, and what it can't do.</p></div></div>
+
+<div class="tabs" role="navigation" aria-label="Choose a model" style="margin-bottom:1.25rem">
+  {% for k, p in all_profiles.items() %}
+  <a role="tab" aria-selected="{{ 'true' if k == key else 'false' }}" href="{{ url_for('common.model_card', m=k) }}"
+     style="text-decoration:none" {% if k == key %}aria-current="page"{% endif %}>{{ p.title }}
+     <small class="muted">· {{ p.categories_served | map('replace', '_', ' ') | join(', ') }}</small></a>
+  {% endfor %}
+</div>
+
+<div class="alert warn" style="margin-bottom:1.25rem">{{ icon('alert') }}<div><b>Please read the limitations first.</b> {{ meta.warning }}</div></div>
+
+<div class="grid g4">
+  <div class="card stat"><div class="label">Selected model</div><div class="value" style="font-size:1.35rem">{{ meta.model_name }}</div><div class="sub">out of {{ r.cv_results | length if r else 6 }} compared</div></div>
+  <div class="card stat"><div class="label">Test ROC-AUC</div><div class="value">{{ '%.3f' % tm.roc_auc }}</div><div class="sub">{{ meta.dataset.test_rows }} held-out applications</div></div>
+  <div class="card stat"><div class="label">False-approval rate</div><div class="value">{{ tm.false_approval_rate | pct(1) }}</div><div class="sub">truly rejected cases the model approved (threshold {{ th.decision }})</div></div>
+  <div class="card stat"><div class="label">False-rejection rate</div><div class="value">{{ tm.false_rejection_rate | pct(1) }}</div><div class="sub">truly approved cases the model rejected</div></div>
+</div>
+
+<div class="grid g2" style="margin-top:1.25rem">
+  <section class="card">
+    <h2>Training data</h2>
+    <dl class="kv">
+      <dt>Dataset</dt><dd style="text-align:right">{{ meta.dataset.short }}</dd>
+      <dt>Used for</dt><dd style="text-align:right">{{ meta.categories_served | join(', ') }} loans</dd>
+      <dt>Licence</dt><dd style="text-align:right">{{ meta.dataset.licence }}</dd>
+      <dt>Rows</dt><dd>{{ '{:,}'.format(meta.dataset.rows) }} ({{ meta.dataset.train_rows }} train / {{ meta.dataset.test_rows }} test)</dd>
+      <dt>Approved share</dt><dd>{{ meta.dataset.approved_share | pct }}</dd>
+      <dt>Trained</dt><dd>{{ meta.trained_at[:10] }}</dd>
+    </dl>
+    <h3 style="margin-top:1.25rem">Inputs the model uses</h3>
+    <p>{% for f in meta.selected_features %}<span class="pill neutral" style="margin:0 .25rem .35rem 0">{{ labels.get(f, f) }}</span>{% endfor %}</p>
+    {% set dropped = (r.feature_selection.candidate_raw | reject('in', meta.selected_features) | list) if r and r.feature_selection.candidate_raw else [] %}
+    <p class="muted" style="font-size:.85rem">{% if dropped %}Feature selection dropped {% for f in dropped %}{{ labels.get(f, f) | lower }}{{ ', ' if not loop.last }}{% endfor %}: permuting them in cross-validation didn't reduce accuracy, so the model doesn't use them directly. {% endif %}{{ meta.sensitive_note }}</p>
+  </section>
+  <section class="card">
+    <h2>Three-way decision</h2>
+    <dl class="kv">
+      <dt>Likely Approved</dt><dd>estimate ≥ {{ th.review_high | pct }}</dd>
+      <dt>Needs Further Review</dt><dd>{{ th.review_low | pct }} – {{ th.review_high | pct }}</dd>
+      <dt>Likely Rejected</dt><dd>estimate ≤ {{ th.review_low | pct }}</dd>
+    </dl>
+    <p class="text-2" style="font-size:.9rem;margin-top:.75rem">The band is the wider of a data-driven band ({{ th.data_driven_band }}, where automatic calls were at least {{ th.band_target_precision | pct }} correct on held-out folds) and a fixed policy margin ({{ th.policy_band }}). On the test set, {{ meta.review_band_test.share_routed_to_review | pct }} of applications fell in the review zone{% if meta.review_band_test.accuracy_outside_band is not none %}, and automatic calls outside it were {{ meta.review_band_test.accuracy_outside_band | pct }} correct{% endif %}. A case also goes to review when its inputs are outside the training range, or when the rule-based affordability check flags a serious problem (for example, FOIR above 55%, LTV above the RBI ceiling or bounced payments). In every case, a loan officer makes the final decision.</p>
+  </section>
+</div>
+
+{% if r %}
+<section class="card" style="margin-top:1.25rem">
+  <h2>Model comparison (5-fold cross-validation on training data)</h2>
+  <div class="table-wrap"><table class="t">
+    <thead><tr><th>Model</th><th class="num">ROC-AUC</th><th class="num">F1</th><th class="num">Precision</th><th class="num">Recall</th><th class="num">False-approval rate</th></tr></thead>
+    <tbody>{% for m in r.cv_results %}<tr><td><b>{{ m.model }}</b>{% if m.model == r.selected_model %} <span class="pill good">{{ icon('check') }}Selected</span>{% endif %}</td>
+      <td class="num">{{ '%.4f' % m.cv_roc_auc }} <small class="muted">± {{ '%.3f' % m.cv_roc_auc_std }}</small></td><td class="num">{{ '%.4f' % m.cv_f1 }}</td><td class="num">{{ '%.4f' % m.cv_precision }}</td><td class="num">{{ '%.4f' % m.cv_recall }}</td><td class="num">{{ '%.4f' % m.cv_false_approval_rate }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  <p class="text-2" style="font-size:.9rem;margin-top:.75rem"><b>Selection rule:</b> keep every model within {{ '%.3f' % r.selection_tolerance }} ROC-AUC of the best (0.005, or one standard error of the best model's cross-validated AUC when that is wider, since small datasets make tiny gaps meaningless). Among those, choose the lowest false-approval rate, then the most interpretable. Accuracy alone wasn't used, because a wrongly approved loan costs more than a manual review.</p>
+</section>
+
+<div class="grid g2" style="margin-top:1.25rem">
+  <section class="card"><h2>ROC and precision–recall curves</h2><img class="figure" loading="lazy" src="{{ url_for('common.figure', model=key, name='roc_pr_curves.png') }}" alt="ROC and precision-recall curves for all six models on the test set"></section>
+  <section class="card"><h2>Confusion matrix (selected model)</h2><img class="figure" loading="lazy" src="{{ url_for('common.figure', model=key, name='confusion_matrix_final.png') }}" alt="Confusion matrix of the selected model on the test set">
+    <p class="muted" style="font-size:.85rem;margin-top:.5rem">Test set: {{ tm.confusion_matrix.tp }} correct approvals, {{ tm.confusion_matrix.tn }} correct rejections, {{ tm.confusion_matrix.fp }} false approvals, {{ tm.confusion_matrix.fn }} false rejections.</p></section>
+</div>
+
+<section class="card" style="margin-top:1.25rem" id="xai">
+  <h2>Explainability: SHAP and LIME</h2>
+  <div class="grid g2">
+    <div><h3>Global feature importance (SHAP)</h3><img class="figure" loading="lazy" src="{{ url_for('common.figure', model=key, name='shap_bar.png') }}" alt="Bar chart of mean absolute SHAP value per feature"></div>
+    <div><h3>SHAP summary (beeswarm)</h3><img class="figure" loading="lazy" src="{{ url_for('common.figure', model=key, name='shap_summary.png') }}" alt="SHAP beeswarm plot: each dot is one applicant; colour shows the feature value, position shows its effect"></div>
+    <div><h3>SHAP waterfall (example test application)</h3><img class="figure" loading="lazy" src="{{ url_for('common.figure', model=key, name='shap_waterfall_example_rejected.png') }}" alt="SHAP waterfall plot for an example rejected test application"></div>
+    <div><h3>LIME (same application)</h3><img class="figure" loading="lazy" src="{{ url_for('common.figure', model=key, name='lime_example.png') }}" alt="LIME weights for the same example application"></div>
+  </div>
+  {% set ag = r.shap_vs_lime %}
+  <h3 style="margin-top:1.25rem">Agreement between SHAP and LIME on {{ ag.n }} test applications</h3>
+  <div class="grid g4">
+    <div class="stat"><div class="label">Same top factor</div><div class="value" style="font-size:1.5rem">{{ ag.top_feature_match_rate | pct }}</div></div>
+    <div class="stat"><div class="label">Top-3 overlap</div><div class="value" style="font-size:1.5rem">{{ ag.mean_top3_overlap | pct }}</div></div>
+    <div class="stat"><div class="label">Same direction</div><div class="value" style="font-size:1.5rem">{{ ag.mean_sign_agreement | pct }}</div></div>
+    <div class="stat"><div class="label">Rank correlation</div><div class="value" style="font-size:1.5rem">{{ '%.2f' % ag.mean_rank_correlation if ag.mean_rank_correlation is not none else '—' }}</div></div>
+  </div>
+  <div class="grid g2" style="margin-top:1rem">
+    <div class="calc-box"><b>SHAP</b><span>Uses game theory to split the prediction exactly among the features, measured against a background sample. Consistent and repeatable, and the contributions add up to the prediction.</span></div>
+    <div class="calc-box"><b>LIME</b><span>Makes thousands of small changes to one application, watches how the prediction changes, and fits a simple linear model to that neighbourhood. Easy to read ("credit record = Yes helps"), but approximate and affected by random sampling and how features are grouped into ranges.</span></div>
+  </div>
+</section>
+
+<section class="card" style="margin-top:1.25rem">
+  <h2>Fairness check (test set)</h2>
+  <p class="text-2" style="font-size:.9rem">{{ meta.sensitive_note }} Differences are computed over groups with at least 10 test applications; with small test sets they are noisy.</p>
+  <div class="grid g2">
+  {% for g, d in r.fairness.items() %}
+    <div><h3>{{ labels.get(g, g) }} <span class="pill neutral">{{ 'used by model' if d.used_by_model else 'not used by model' }}</span></h3>
+    <div class="table-wrap"><table class="t"><thead><tr><th>Group</th><th class="num">n</th><th class="num">Actual approval</th><th class="num">Predicted approval</th><th class="num">False-approval rate</th></tr></thead>
+      <tbody>{% for k, v in d.groups.items() %}<tr><td>{{ {'Yes':'Self-employed','No':'Salaried'}.get(k, k) if g == 'self_employed' else ({'Yes':'Married','No':'Not married'}.get(k, k) if g == 'married' else k) }}</td><td class="num">{{ v.n }}</td><td class="num">{{ v.actual_approval_rate | pct(1) }}</td><td class="num">{{ v.predicted_approval_rate | pct(1) }}</td><td class="num">{{ v.false_approval_rate | pct(1) }}</td></tr>{% endfor %}</tbody></table></div>
+    <p class="muted" style="font-size:.82rem">Demographic-parity difference: {{ '%.3f' % d.demographic_parity_difference }}. Equal-opportunity difference: {{ '%.3f' % d.equal_opportunity_difference }}.</p></div>
+  {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section class="card" style="margin-top:1.25rem">
+  <h2>What this model cannot do</h2>
+  <ul class="text-2">
+    {% for l in meta.limitations %}<li>{{ l }}</li>{% endfor %}
+    <li>It is not a credit decision. Real lenders follow RBI regulations, their own credit policies and document checks. LoanLens doesn't claim regulatory compliance.</li>
+  </ul>
+</section>
+{% endblock %}

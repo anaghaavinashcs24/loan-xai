@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, decision_pill, status_pill %}
+{% block title %}Officer overview{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Good {{ 'morning' if now.hour < 12 else ('afternoon' if now.hour < 17 else 'evening') }}, {{ current_user.first_name }}</h1>
+    <p>The model only recommends. You make the final decision on every application.</p></div>
+  <a class="btn" href="{{ url_for('approver.queue') }}">{{ icon('inbox') }} Open review queue</a>
+</div>
+
+<div class="grid g4">
+  <div class="card stat"><div class="label">{{ icon('inbox') }}Awaiting decision</div><div class="value">{{ stats.pending }}</div>
+    <div class="sub">{% if stats.oldest_wait %}oldest waiting {{ (stats.oldest_wait.total_seconds() // 3600) | int }} h{% else %}queue is clear{% endif %}</div></div>
+  <div class="card stat"><div class="label">{{ icon('alert') }}Waiting on applicant</div><div class="value">{{ stats.info }}</div><div class="sub">more info requested</div></div>
+  <div class="card stat"><div class="label">{{ icon('check') }}Decided today</div><div class="value">{{ stats.decided_today }}</div><div class="sub">approved + rejected</div></div>
+  <div class="card stat"><div class="label">{{ icon('scale') }}Override rate</div><div class="value">{{ stats.override_rate | pct }}</div><div class="sub">decisions against the model</div></div>
+</div>
+
+<div class="grid g3" style="margin-top:1.25rem">
+  <section class="card span2">
+    <div class="card-head"><h2>Next in queue</h2><a href="{{ url_for('approver.queue') }}">See all</a></div>
+    {% if pending %}
+    <div class="table-wrap"><table class="t">
+      <thead><tr><th>Applicant</th><th>Loan</th><th class="num">Amount</th><th>System recommendation</th><th class="num">Estimate</th><th>Waiting</th><th></th></tr></thead>
+      <tbody>{% for a in pending %}
+        <tr><td><b>{{ a.applicant.name }}</b><br><small>{{ a.ref }}</small></td>
+          <td>{{ a.affordability.category_label }}</td><td class="num">{{ a.inputs.loan_amount | inr_short }}</td>
+          <td>{{ decision_pill(a.recommendation) }}</td><td class="num">{{ a.probability | pct }}</td>
+          <td><small>{{ a.submitted_at | dt }}</small></td>
+          <td><a class="btn sm" href="{{ url_for('approver.case', app_id=a.id) }}">Review</a></td></tr>
+      {% endfor %}</tbody>
+    </table></div>
+    {% else %}<div class="empty">{{ icon('check') }}<p>No applications are waiting. Nice work.</p></div>{% endif %}
+  </section>
+  <aside class="stack">
+    <section class="card">
+      <h3>Pending by recommendation</h3>
+      {% set maxc = (rec_counts.values() | max) if rec_counts else 1 %}
+      {% for r in ['Likely Approved', 'Needs Further Review', 'Likely Rejected'] %}
+      <div class="hbar"><span>{{ r }}</span><div class="track"><div class="bar" style="width: {{ (rec_counts.get(r, 0) / maxc * 100) if maxc else 0 }}%"></div></div><span class="n">{{ rec_counts.get(r, 0) }}</span></div>
+      {% endfor %}
+    </section>
+    <section class="card">
+      <h3>Recent activity</h3>
+      <ul class="timeline">{% for ev in recent %}
+        <li><a href="{{ url_for('approver.case', app_id=ev.application_id) }}">{{ ev.application.ref }}</a> · {{ ev.action.replace('_', ' ') }}
+          <div class="when">{{ ev.created_at | dt }}{% if ev.actor %} · {{ ev.actor.name }}{% endif %}</div></li>
+      {% else %}<li class="muted">No activity yet.</li>{% endfor %}</ul>
+    </section>
+  </aside>
+</div>
+{% endblock %}

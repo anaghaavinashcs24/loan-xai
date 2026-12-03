@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en-IN" class="{{ 'large-text' if current_user.is_authenticated and current_user.large_text }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}LoanLens{% endblock %} · LoanLens</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%233b3bd1'/%3E%3Ccircle cx='14' cy='14' r='6' fill='none' stroke='white' stroke-width='3'/%3E%3Cpath d='M18.5 18.5l5 5' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+</head>
+<body>
+{% include "_icons.html" %}
+<a class="skip" href="#content">Skip to main content</a>
+{% block body %}
+{% if not current_user.is_authenticated %}
+<header class="topbar" style="display:flex">
+  <a class="brand" href="{{ url_for('common.index') }}"><span class="logo"><svg class="i"><use href="#i-lens"/></svg></span>LoanLens</a>
+  <span class="row"><a class="btn sm secondary" href="{{ url_for('auth.login') }}">Log in</a><a class="btn sm" href="{{ url_for('auth.register') }}">Create account</a></span>
+</header>
+<main class="main" id="content" style="margin:0 auto">{{ self.content() }}
+  <p class="disclaimer">LoanLens is an educational project, not an RBI-regulated lender.</p></main>
+{% else %}
+<div class="shell">
+  <aside class="side" aria-label="Main navigation">
+    <a class="brand" href="{{ url_for('common.index') }}"><span class="logo"><svg class="i"><use href="#i-lens"/></svg></span>LoanLens</a>
+    <div class="role-tag">{{ 'Loan officer workspace' if current_user.is_approver else 'Applicant' }}</div>
+    {% set ep = request.endpoint or '' %}
+    <nav class="nav">
+      {% if current_user.is_approver %}
+        <a href="{{ url_for('approver.dashboard') }}" class="{{ 'active' if ep == 'approver.dashboard' }}"><svg class="i"><use href="#i-home"/></svg>Overview</a>
+        <a href="{{ url_for('approver.queue') }}" class="{{ 'active' if ep in ('approver.queue', 'approver.case') }}"><svg class="i"><use href="#i-inbox"/></svg>Review queue</a>
+        <a href="{{ url_for('approver.analytics') }}" class="{{ 'active' if ep == 'approver.analytics' }}"><svg class="i"><use href="#i-chart"/></svg>Analytics</a>
+      {% else %}
+        <a href="{{ url_for('applicant.dashboard') }}" class="{{ 'active' if ep == 'applicant.dashboard' }}"><svg class="i"><use href="#i-home"/></svg>Dashboard</a>
+        <a href="{{ url_for('applicant.assess') }}" class="{{ 'active' if ep == 'applicant.assess' }}"><svg class="i"><use href="#i-plus"/></svg>New assessment</a>
+        <a href="{{ url_for('applicant.history') }}" class="{{ 'active' if ep in ('applicant.history', 'applicant.result') }}"><svg class="i"><use href="#i-list"/></svg>My applications</a>
+      {% endif %}
+      <a href="{{ url_for('common.model_card') }}" class="{{ 'active' if ep == 'common.model_card' }}"><svg class="i"><use href="#i-cpu"/></svg>How the model works</a>
+      <a href="{{ url_for('account.profile') }}" class="{{ 'active' if ep == 'account.profile' }}"><svg class="i"><use href="#i-user"/></svg>Profile</a>
+      <a href="{{ url_for('account.settings') }}" class="{{ 'active' if ep == 'account.settings' }}"><svg class="i"><use href="#i-gear"/></svg>Settings</a>
+    </nav>
+    <div class="side-foot">
+      <span class="avatar" aria-hidden="true">{{ current_user.name[:1] | upper }}</span>
+      <span class="who"><b>{{ current_user.name }}</b><small>{{ current_user.email }}</small></span>
+      <form method="post" action="{{ url_for('auth.logout') }}">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <button class="icon-btn" title="Log out" aria-label="Log out"><svg class="i"><use href="#i-logout"/></svg></button>
+      </form>
+    </div>
+  </aside>
+  <div>
+    <header class="topbar">
+      <a class="brand" href="{{ url_for('common.index') }}"><span class="logo"><svg class="i"><use href="#i-lens"/></svg></span>LoanLens</a>
+      <button id="nav-toggle" class="icon-btn" aria-label="Open menu" aria-expanded="false"><svg class="i"><use href="#i-menu"/></svg></button>
+    </header>
+    <main class="main" id="content">
+      {% with msgs = get_flashed_messages(with_categories=true) %}
+        {% if msgs %}<div class="flash-wrap" role="status">
+          {% for cat, m in msgs %}<div class="alert {{ cat if cat in ('good','bad','warn','info') else 'info' }}"><svg class="i"><use href="#i-{{ {'good':'check','bad':'alert','warn':'alert'}.get(cat, 'info') }}"/></svg><span>{{ m }}</span></div>{% endfor %}
+        </div>{% endif %}
+      {% endwith %}
+      {% block content %}{% endblock %}
+      <p class="disclaimer">LoanLens is an educational project. Its predictions come from a machine-learning model trained on a public dataset. They are not a lending decision by an RBI-regulated bank or NBFC, and they do not guarantee approval or rejection by any lender.</p>
+    </main>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+<div class="overlay" id="overlay" hidden role="alertdialog" aria-live="assertive" aria-label="Working">
+  <div class="box"><div class="spinner"></div><h3>{% block overlay_title %}Working…{% endblock %}</h3><p class="muted">{% block overlay_text %}Please wait a moment.{% endblock %}</p></div>
+</div>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

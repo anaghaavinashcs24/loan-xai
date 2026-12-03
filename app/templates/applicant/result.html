@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, status_pill %}
+{% block title %}{{ a.ref }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><span class="crumb"><a href="{{ url_for('applicant.history') }}">My applications</a> / {{ a.ref }}</span>
+    <h1 style="font-size:1.35rem">{{ a.affordability.category_label }} · {{ a.inputs.loan_amount | inr }} over {{ a.inputs.tenure_years | int }} years</h1>
+    <p>Assessed {{ a.created_at | dt }} · {{ status_pill(a.status) }}</p></div>
+  <div class="row">
+    <a class="btn secondary" href="{{ url_for('applicant.assess', **{'from': a.id}) }}">{{ icon('plus') }} Try different values</a>
+  </div>
+</div>
+
+{% if a.status in ('approved', 'rejected') %}
+<div class="alert {{ 'good' if a.status == 'approved' else 'bad' }}" style="margin-bottom:1.25rem">{{ icon('check' if a.status == 'approved' else 'x') }}
+  <div><b>Loan officer decision: {{ 'Approved' if a.status == 'approved' else 'Rejected' }}</b> · {{ a.decided_at | dt }}<p style="margin:.3rem 0 0">"{{ a.officer_reason }}"</p></div></div>
+{% endif %}
+
+{% include "_explanation.html" %}
+
+<section class="card" id="workflow" style="margin-top:1.5rem">
+  <div class="grid g2">
+    <div>
+      <h2>Next steps</h2>
+      {% if a.status == 'assessed' %}
+        <p class="text-2">This is a private self-assessment. Only you can see it. If you're happy with it, send it to a loan officer. They will see your details and this explanation, and make the final decision.</p>
+        <form method="post" action="{{ url_for('applicant.submit', app_id=a.id) }}" class="stack">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <div class="field"><label for="note">Note for the loan officer (optional)</label><textarea class="input" id="note" name="note" rows="3" maxlength="2000" placeholder="Anything that would help them understand your situation"></textarea></div>
+          <label class="check"><input type="checkbox" name="share_consent" value="1" required> I agree to share this application, including my details and this explanation, with a loan officer.</label>
+          <div class="row"><button class="btn">{{ icon('inbox') }} Send to loan officer</button></div>
+        </form>
+        <form method="post" action="{{ url_for('applicant.delete', app_id=a.id) }}" style="margin-top:.75rem">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <button class="btn ghost sm" onclick="return confirm('Delete this assessment permanently?')">Delete this assessment</button>
+        </form>
+      {% elif a.status == 'submitted' %}
+        <p class="text-2">A loan officer is reviewing your application. You'll see their decision on this page and on your dashboard.</p>
+        <form method="post" action="{{ url_for('applicant.withdraw', app_id=a.id) }}"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button class="btn secondary sm" onclick="return confirm('Withdraw this application?')">Withdraw application</button></form>
+      {% elif a.status == 'info_requested' %}
+        <div class="alert warn">{{ icon('alert') }}<div><b>The loan officer asked:</b><p>"{{ a.officer_reason }}"</p></div></div>
+        <form method="post" action="{{ url_for('applicant.submit', app_id=a.id) }}" class="stack" style="margin-top:1rem">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <div class="field"><label for="note">Your reply</label><textarea class="input" id="note" name="note" rows="3" required maxlength="2000"></textarea>
+            <span class="hint">If you need to change any figures, run a new assessment instead and submit that one.</span></div>
+          <label class="check"><input type="checkbox" name="share_consent" value="1" required> Share my reply with the loan officer.</label>
+          <div class="row"><button class="btn">Reply and resubmit</button></div>
+        </form>
+      {% elif a.status == 'withdrawn' %}
+        <p class="text-2">You withdrew this application.</p>
+      {% else %}
+        <p class="text-2">A loan officer has decided this application. To apply again with different details, start a new assessment.</p>
+      {% endif %}
+    </div>
+    <div>
+      <h2>Activity</h2>
+      <ul class="timeline">
+        {% for ev in events if ev.action != 'internal_note' %}
+        <li><b>{{ ev.action.replace('override_', '').replace('_', ' ') | capitalize }}</b>{% if ev.actor and ev.actor.is_approver %} by loan officer{% endif %}
+          <div class="when">{{ ev.created_at | dt }}</div>{% if ev.note and ev.action != 'assessed' %}<div class="text-2" style="font-size:.88rem">{{ ev.note }}</div>{% endif %}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</section>
+{% endblock %}

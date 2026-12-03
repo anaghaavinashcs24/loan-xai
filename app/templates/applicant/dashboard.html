@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, decision_pill, status_pill %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<section class="card hero">
+  <h1>Hello, {{ current_user.first_name }}</h1>
+  <p>Check your loan eligibility, see exactly which factors matter, and send your application to a loan officer when you're ready.</p>
+  <a class="btn light" href="{{ url_for('applicant.assess') }}">{{ icon('plus') }} Start a new assessment</a>
+</section>
+
+{% for a in actions %}
+<div class="alert warn" style="margin-top:1.25rem">{{ icon('alert') }}<div><b>A loan officer needs more information on {{ a.ref }}.</b><p>"{{ a.officer_reason }}"</p><a href="{{ url_for('applicant.result', app_id=a.id) }}#workflow">Reply and resubmit →</a></div></div>
+{% endfor %}
+
+<div class="grid g4" style="margin-top:1.25rem">
+  <div class="card stat"><div class="label">{{ icon('doc') }}Assessments</div><div class="value">{{ stats.total }}</div><div class="sub">all time</div></div>
+  <div class="card stat"><div class="label">{{ icon('check') }}Likely approved</div><div class="value">{{ stats.likely_approved }}</div><div class="sub">model estimate</div></div>
+  <div class="card stat"><div class="label">{{ icon('inbox') }}Sent to officer</div><div class="value">{{ stats.submitted }}</div><div class="sub">submitted for review</div></div>
+  <div class="card stat"><div class="label">{{ icon('chart') }}Average estimate</div><div class="value">{{ stats.avg_prob | pct }}</div><div class="sub">approval chance</div></div>
+</div>
+
+<div class="grid g3" style="margin-top:1.25rem">
+  <section class="card span2">
+    <div class="card-head"><h2>Recent assessments</h2><a href="{{ url_for('applicant.history') }}">View all</a></div>
+    {% if apps %}
+    <div class="table-wrap"><table class="t">
+      <thead><tr><th>Reference</th><th>Loan</th><th class="num">Amount</th><th>Model estimate</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+      {% for a in apps %}
+        <tr>
+          <td><b>{{ a.ref }}</b><br><small>{{ a.created_at | date }}</small></td>
+          <td>{{ a.affordability.category_label }}</td>
+          <td class="num">{{ a.inputs.loan_amount | inr_short }}</td>
+          <td>{{ decision_pill(a.recommendation) }} <small>{{ a.probability | pct }}</small></td>
+          <td>{{ status_pill(a.status) }}</td>
+          <td><a class="btn sm secondary" href="{{ url_for('applicant.result', app_id=a.id) }}">Open</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    {% else %}
+    <div class="empty">{{ icon('doc') }}<p>No assessments yet.</p><a class="btn" href="{{ url_for('applicant.assess') }}">Start your first assessment</a></div>
+    {% endif %}
+  </section>
+  <aside class="stack">
+    <section class="card">
+      <h3>Your estimates over time</h3>
+      {% if trend %}
+      <div class="spark" role="img" aria-label="Approval estimates for your last {{ trend|length }} assessments">
+        {% for t in trend %}<div style="height: {{ [t.p * 100, 4]|max }}%" data-tip="{{ t.ref }} · {{ t.d | date }} · {{ t.p | pct }}"></div>{% endfor %}
+      </div>
+      <p class="muted" style="font-size:.8rem;margin-top:.5rem">Oldest → newest. Bar height shows the estimated approval chance.</p>
+      {% else %}<p class="muted">Your history will appear here.</p>{% endif %}
+    </section>
+    <section class="card">
+      <h3>Before you apply</h3>
+      <ul class="text-2" style="padding-left:1.1rem;margin:0;font-size:.92rem">
+        <li>Keep your CIBIL score handy. You can get a free report once a year.</li>
+        <li>Know your total monthly EMIs, including credit-card EMIs.</li>
+        <li>Optionally, download your bank statement as a CSV file.</li>
+      </ul>
+    </section>
+    {% if decided %}
+    <section class="card">
+      <h3>Latest officer decisions</h3>
+      {% for a in decided %}<p><a href="{{ url_for('applicant.result', app_id=a.id) }}">{{ a.ref }}</a> {{ status_pill(a.status) }}</p>{% endfor %}
+    </section>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, field %}
+{% block title %}New assessment{% endblock %}
+{% block overlay_title %}Analysing your application…{% endblock %}
+{% block overlay_text %}Running the model and generating SHAP and LIME explanations. This usually takes a few seconds.{% endblock %}
+{% block content %}
+{% set r = metas.general.training_ranges %}
+<div class="page-head">
+  <div><span class="crumb"><a href="{{ url_for('applicant.dashboard') }}">Dashboard</a> / New assessment</span>
+    <h1>Loan eligibility assessment</h1>
+    <p>Five short steps. Fields marked * are required. All amounts are in Indian Rupees (₹).</p></div>
+</div>
+
+<div class="grid g3">
+<form id="assess-form" class="span2" method="post" enctype="multipart/form-data" data-loading novalidate
+      data-categories='{{ categories | tojson }}'>
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <nav class="stepper" aria-label="Assessment steps">
+    {% for s in ['About you', 'Income & credit', 'Loan details', 'Assets & statement', 'Review'] %}
+    <button type="button"><span class="n">{{ loop.index }}</span>{{ s }}</button>
+    {% endfor %}
+  </nav>
+
+  <!-- STEP 1 -->
+  <section class="step card">
+    <h2>About you</h2>
+    <p class="text-2">Basic details about you and your work.</p>
+    <div class="form-grid">
+      {{ field('age', 'Age', errors, form, type='number', min=18, max=80, suffix='years', hint='Not used by the ML model (the training data has no age). Shown to the loan officer.') }}
+      <div class="field {{ 'has-err' if errors.education }}">
+        <label for="f-education">Education <span class="muted">*</span></label>
+        <select class="input" id="f-education" name="education" required>
+          <option value="">Choose…</option>
+          {% for e in ['Graduate', 'Not Graduate'] %}<option {{ 'selected' if form.education == e }}>{{ e }}</option>{% endfor %}
+        </select>
+        {% if errors.education %}<span class="err">{{ errors.education }}</span>{% endif %}
+      </div>
+      <fieldset class="full field {{ 'has-err' if errors.employment_type }}" style="border:0;padding:0;margin:0">
+        <legend class="label-strong" style="margin-bottom:.4rem">Employment type *</legend>
+        <div class="choice-grid">
+          {% for k, v in employment.items() %}
+          <label class="choice"><input type="radio" name="employment_type" value="{{ k }}" required {{ 'checked' if form.employment_type == k }}><span><b>{{ v }}</b>
+            <small class="muted">{{ {'salaried':'Monthly salary from an employer','self_employed':'Doctor, CA, consultant…','business':'Shop, firm or company'}[k] }}</small></span></label>
+          {% endfor %}
+        </div>
+        {% if errors.employment_type %}<span class="err">{{ errors.employment_type }}</span>{% endif %}
+      </fieldset>
+      {{ field('employment_years', 'Years in current job or business', errors, form, type='number', min=0, max=50, step='0.5', suffix='years', hint='Not used by the ML model. Shown to the loan officer.') }}
+      {{ field('dependents', 'Number of dependents', errors, form, type='number', min=0, max=10, hint='Family members who depend on your income.') }}
+    </div>
+    <div class="step-actions"><span></span><button type="button" class="btn" data-next>Continue {{ icon('arrow') }}</button></div>
+  </section>
+
+  <!-- STEP 2 -->
+  <section class="step card" hidden>
+    <h2>Income & credit</h2>
+    <p class="text-2">Your earnings, current loans and credit score.</p>
+    <div class="form-grid">
+      {{ field('monthly_income', 'Monthly income (gross)', errors, form, money=True, placeholder='45,000', hint='Total monthly income before deductions. We multiply it by 12 to get your annual income.') }}
+      {{ field('existing_emi', 'Existing monthly EMIs', errors, form, money=True, placeholder='12,000', hint='All current EMIs: home, car, personal, credit card. Enter 0 if none.') }}
+      {{ field('cibil_score', 'CIBIL score', errors, form, type='number', min=300, max=900, placeholder='e.g. 742', hint='From 300 to 900. You can download a free CIBIL report once a year from the CIBIL website.') }}
+      <div class="calc-box full" aria-live="polite">
+        <span class="source-tag">{{ icon('cpu') }} Calculated by LoanLens</span>
+        <div class="row between"><span>Annual income</span><b id="calc-annual">—</b></div>
+        <div class="row between"><span>Existing EMIs as a share of income</span><b id="calc-dti">—</b></div>
+      </div>
+    </div>
+    <div class="step-actions"><button type="button" class="btn secondary" data-prev>{{ icon('back') }} Back</button><button type="button" class="btn" data-next>Continue {{ icon('arrow') }}</button></div>
+  </section>
+
+  <!-- STEP 3 -->
+  <section class="step card" hidden>
+    <h2>Loan details</h2>
+    <p class="text-2">The loan you want to apply for.</p>
+    <fieldset class="field {{ 'has-err' if errors.loan_category }}" style="border:0;padding:0;margin:0 0 1.1rem">
+      <legend class="label-strong" style="margin-bottom:.4rem">Loan category *</legend>
+      <div class="choice-grid">
+        {% for k, c in categories.items() %}
+        <label class="choice"><input type="radio" name="loan_category" value="{{ k }}" required {{ 'checked' if form.loan_category == k }}><span><b>{{ c.label }}</b><small class="muted">~{{ c.rate }}% p.a. assumed</small></span></label>
+        {% endfor %}
+      </div>
+      <span class="hint" data-cat-note="home" hidden><b>Home loans</b> are assessed by a separate model trained on {{ '{:,}'.format(metas.home.dataset.rows) }} real home-loan applications from an Indian housing-finance company. It asks three extra questions below.</span>
+      <span class="hint" data-cat-note="other">Personal, education, vehicle and business loans use the <b>general model</b>. Its training data has no loan category, so the category <b>doesn't change the ML estimate</b>; it sets the assumed interest rate for the affordability check and is shown to the loan officer.</span>
+    </fieldset>
+    <div class="form-grid">
+      {{ field('loan_amount', 'Loan amount', errors, form, money=True, placeholder='5,00,000', hint='General model trained on ' ~ (r.loan_amount.min|inr) ~ ' – ' ~ (r.loan_amount.max|inr) ~ '. The home-loan model only uses it as a ratio to your income.') }}
+      {{ field('tenure_years', 'Loan tenure', errors, form, type='number', min=1, max=30, suffix='years', hint='General model trained on ' ~ r.loan_term.min|int ~ '–' ~ r.loan_term.max|int ~ ' years; home-loan model on ' ~ (metas.home.training_ranges.loan_term_months.min / 12)|round(0)|int ~ '–' ~ (metas.home.training_ranges.loan_term_months.max / 12)|int ~ ' years.') }}
+      <div id="collateral-field" class="full" hidden>{{ field('collateral_value', 'Collateral value', errors, form, money=True, required=False, hint='Market value of the property, or on-road price of the vehicle. Used for the loan-to-value (LTV) check.') }}</div>
+      <div id="home-fields" class="full" hidden>
+        <div class="form-grid">
+          {{ field('co_income', "Co-applicant's monthly income", errors, form, money=True, required=False, placeholder='0', hint='A spouse or parent applying with you. Enter 0 if you are applying alone.') }}
+          <div class="field {{ 'has-err' if errors.property_area }}">
+            <label for="f-property_area">Where is the property? <span class="muted">*</span></label>
+            <select class="input" id="f-property_area" name="property_area" data-home-required>
+              <option value="">Choose…</option>
+              {% for k, v in property_area.items() %}<option value="{{ k }}" {{ 'selected' if form.property_area == k }}>{{ v }}</option>{% endfor %}
+            </select>
+            {% if errors.property_area %}<span class="err">{{ errors.property_area }}</span>{% endif %}
+          </div>
+          <fieldset class="full field {{ 'has-err' if errors.credit_record }}" style="border:0;padding:0;margin:0">
+            <legend class="label-strong" style="margin-bottom:.4rem">Your credit record *</legend>
+            <div class="choice-grid">
+              {% for k, v in credit_record.items() %}
+              <label class="choice"><input type="radio" name="credit_record" value="{{ k }}" data-home-required {{ 'checked' if form.credit_record == k }}><span><b>{{ v[1] }}</b><small class="muted">{{ v[2] }}</small></span></label>
+              {% endfor %}
+            </div>
+            {% if errors.credit_record %}<span class="err">{{ errors.credit_record }}</span>{% else %}<span class="hint">The home-loan data records whether an applicant's credit history met the lender's guidelines, not a CIBIL score. Answer honestly; your CIBIL score is still shown to the loan officer.</span>{% endif %}
+          </fieldset>
+        </div>
+      </div>
+      <div class="field full"><label for="f-purpose">Purpose (optional)</label><textarea class="input" id="f-purpose" name="purpose" rows="2" maxlength="300" placeholder="e.g. Buying a 2BHK flat in Pune">{{ form.purpose or '' }}</textarea><span class="hint">Shown to the loan officer only.</span></div>
+      <div class="calc-box full" aria-live="polite">
+        <span class="source-tag">{{ icon('cpu') }} Calculated by LoanLens</span>
+        <div class="row between"><span>Estimated new EMI</span><b id="calc-emi">—</b></div>
+        <div class="row between"><span>All EMIs as a share of income (FOIR)</span><b id="calc-foir">—</b></div>
+        <div class="row between"><span>Loan size</span><b id="calc-lti">—</b></div>
+      </div>
+    </div>
+    <div class="step-actions"><button type="button" class="btn secondary" data-prev>{{ icon('back') }} Back</button><button type="button" class="btn" data-next>Continue {{ icon('arrow') }}</button></div>
+  </section>
+
+  <!-- STEP 4 -->
+  <section class="step card" hidden>
+    <h2>Assets & bank statement</h2>
+    <p class="text-2">Approximate current value of what you own. Enter 0 for anything that doesn't apply.</p>
+    <div class="form-grid">
+      {{ field('res_assets', 'Residential property value', errors, form, money=True, placeholder='0', hint='Homes or flats you own.') }}
+      {{ field('com_assets', 'Commercial property value', errors, form, money=True, placeholder='0', hint='Shops, offices, land used for business.') }}
+      {{ field('lux_assets', 'Luxury assets value', errors, form, money=True, placeholder='0', hint='Car, jewellery, gold and similar.') }}
+      {{ field('bank_assets', 'Bank balance & deposits', errors, form, money=True, placeholder='0', hint='Savings, fixed deposits, mutual funds.') }}
+      <div class="calc-box full"><div class="row between"><span>Total declared assets</span><b id="calc-assets">—</b></div></div>
+    </div>
+    <hr class="hr">
+    <h3>{{ icon('upload') }} Bank statement (optional)</h3>
+    <div class="alert info">{{ icon('lock') }}<div><b>We will never ask for your net-banking password, PIN, OTP or login.</b> If you like, download a statement as a CSV file from your bank's website and upload it here. We read it once to work out average credits, recurring EMIs and bounced payments. We save only that summary, never the file itself.</div></div>
+    <div class="form-grid" style="margin-top:1rem">
+      <div class="field full {{ 'has-err' if errors.statement }}">
+        <label for="f-statement">Statement file (.csv, up to 2 MB)</label>
+        <input class="input" id="f-statement" type="file" name="statement" accept=".csv,text/csv">
+        {% if errors.statement %}<span class="err">{{ icon('alert') }}{{ errors.statement }}</span>{% else %}<span class="hint">Needs columns for date, description (narration), debit and credit. A sample file is in <code>data/sample_bank_statement.csv</code>.</span>{% endif %}
+      </div>
+      <label class="check full"><input type="checkbox" name="statement_consent" value="1"> I consent to LoanLens analysing this statement for this assessment. The results are used only in the rule-based affordability check, not in the ML model.</label>
+    </div>
+    <div class="step-actions"><button type="button" class="btn secondary" data-prev>{{ icon('back') }} Back</button><button type="button" class="btn" data-next>Review {{ icon('arrow') }}</button></div>
+  </section>
+
+  <!-- STEP 5 -->
+  <section class="step" hidden>
+    <div class="card"><h2>Review your details</h2><p class="text-2" style="margin:0">Please check everything before you submit. You can edit any section.</p></div>
+    <div id="review-list" class="stack" style="margin-top:1.25rem"></div>
+    <div class="card" style="margin-top:1.25rem">
+      <label class="check"><input type="checkbox" required> The information above is accurate to the best of my knowledge. I understand the result is a model estimate, not a lending decision.</label>
+      <div class="step-actions"><button type="button" class="btn secondary" data-prev>{{ icon('back') }} Back</button><button type="submit" class="btn">{{ icon('check') }} Get my assessment</button></div>
+    </div>
+  </section>
+</form>
+
+<aside class="stack">
+  <div class="card sticky-col">
+    <h3>{{ icon('info') }} How your details are used</h3>
+    <h4 style="margin:.9rem 0 .2rem">Personal, education, vehicle, business</h4>
+    <dl class="kv-3">
+      <span>CIBIL score, loan amount & tenure, income, assets</span><span></span><span class="source-tag model">ML model</span>
+      <span>Existing EMIs, loan category, collateral</span><span></span><span class="source-tag rules">Rule check</span>
+      <span>Age, job tenure, purpose</span><span></span><span class="source-tag">Officer only</span>
+    </dl>
+    <h4 style="margin:.9rem 0 .2rem">Home loan</h4>
+    <dl class="kv-3">
+      <span>Credit record, tenure, location; income &amp; loan as ratios</span><span></span><span class="source-tag model">ML model</span>
+      <span>Existing EMIs, property value (LTV)</span><span></span><span class="source-tag rules">Rule check</span>
+      <span>CIBIL score, assets, age, job tenure</span><span></span><span class="source-tag">Officer only</span>
+    </dl>
+    <p class="muted" style="font-size:.82rem;margin-top:1rem">Only the factors the trained model actually uses can appear as reasons in your ML explanation. <a href="{{ url_for('common.model_card') }}">How the models work</a>.</p>
+  </div>
+</aside>
+</div>
+{% endblock %}

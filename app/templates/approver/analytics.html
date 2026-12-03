@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, decision_pill %}
+{% block title %}Analytics{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Analytics</h1><p>How officer decisions compare with the system's recommendations.</p></div></div>
+
+<div class="grid g4">
+  <div class="card stat"><div class="label">Applications received</div><div class="value">{{ total }}</div><div class="sub">{{ last_week }} in the last 7 days</div></div>
+  <div class="card stat"><div class="label">Decided</div><div class="value">{{ decided | length }}</div><div class="sub">approved + rejected</div></div>
+  <div class="card stat"><div class="label">Officer–model agreement</div><div class="value">{{ agreement | pct }}</div><div class="sub">on cases the model decided automatically</div></div>
+  <div class="card stat"><div class="label">Avg. turnaround</div><div class="value">{{ '%.1f h' % avg_turnaround if avg_turnaround is not none else '—' }}</div><div class="sub">from submission to decision</div></div>
+</div>
+
+<div class="grid g2" style="margin-top:1.25rem">
+  <section class="card">
+    <h2>Recommendation vs. officer decision</h2>
+    <div class="table-wrap"><table class="t">
+      <thead><tr><th>System recommendation</th><th class="num">Officer approved</th><th class="num">Officer rejected</th></tr></thead>
+      <tbody>{% for r in recs %}<tr><td>{{ decision_pill(r) }}</td><td class="num">{{ matrix[r].approved }}</td><td class="num">{{ matrix[r].rejected }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    <p class="muted" style="font-size:.82rem;margin-top:.75rem">Overrides are approvals of "Likely Rejected" cases and rejections of "Likely Approved" cases. A high override rate can mean the model is drifting, or that officers see information the model doesn't.</p>
+  </section>
+  <section class="card">
+    <h2>Distribution of model estimates</h2>
+    {% set mx = (buckets | max) or 1 %}
+    <div class="hist" role="img" aria-label="Histogram of approval probability estimates in 10 percent bins">
+      {% for b in buckets %}<div style="height: {{ b / mx * 100 }}%" data-tip="{{ loop.index0 * 10 }}–{{ loop.index * 10 }}%: {{ b }} application(s)"></div>{% endfor %}
+    </div>
+    <div class="hist-x">{% for b in buckets %}<span>{{ loop.index0 * 10 }}</span>{% endfor %}</div>
+    <p class="muted" style="font-size:.82rem;margin-top:.5rem">Estimated approval probability (%). Hover over a bar for its count.</p>
+  </section>
+  <section class="card">
+    <h2>By loan category</h2>
+    {% set mc = (by_cat.values() | max) if by_cat else 1 %}
+    {% for k, v in by_cat.most_common() %}<div class="hbar"><span>{{ k }}</span><div class="track"><div class="bar" style="width: {{ v / mc * 100 }}%"></div></div><span class="n">{{ v }}</span></div>{% else %}<p class="muted">No data yet.</p>{% endfor %}
+  </section>
+  <section class="card">
+    <h2>By status</h2>
+    {% set ms = (by_status.values() | max) if by_status else 1 %}
+    {% for k, v in by_status.most_common() %}<div class="hbar"><span>{{ k }}</span><div class="track"><div class="bar" style="width: {{ v / ms * 100 }}%"></div></div><span class="n">{{ v }}</span></div>{% else %}<p class="muted">No data yet.</p>{% endfor %}
+  </section>
+</div>
+
+<section class="card" style="margin-top:1.25rem">
+  <h2>Overrides</h2>
+  {% if overrides %}
+  <div class="table-wrap"><table class="t"><thead><tr><th>Case</th><th>Recommendation</th><th>Officer decision</th><th>Officer</th><th>Reason</th></tr></thead>
+  <tbody>{% for a in overrides %}<tr><td><a href="{{ url_for('approver.case', app_id=a.id) }}">{{ a.ref }}</a></td><td>{{ decision_pill(a.recommendation) }}</td><td>{{ a.status | capitalize }}</td><td>{{ a.officer.name if a.officer }}</td><td class="text-2" style="font-size:.88rem">{{ a.officer_reason }}</td></tr>{% endfor %}</tbody></table></div>
+  {% else %}<p class="muted">No overrides recorded.</p>{% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, decision_pill, status_pill %}
+{% block title %}My applications{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>My applications</h1><p>Every assessment you've run. Open one to see its full explanation again.</p></div>
+  <a class="btn" href="{{ url_for('applicant.assess') }}">{{ icon('plus') }} New assessment</a>
+</div>
+<section class="card">
+  <form class="row" method="get" style="margin-bottom:1rem">
+    <label for="status" class="label-strong">Status</label>
+    <select class="input" id="status" name="status" style="max-width:240px" onchange="this.form.submit()">
+      <option value="">All</option>
+      {% for k, m in STATUS_META.items() %}<option value="{{ k }}" {{ 'selected' if status == k }}>{{ m.label }}</option>{% endfor %}
+    </select>
+    <noscript><button class="btn sm secondary">Filter</button></noscript>
+  </form>
+  {% if apps %}
+  <div class="table-wrap"><table class="t">
+    <thead><tr><th>Reference</th><th>Date</th><th>Loan</th><th class="num">Amount</th><th class="num">Tenure</th><th>Recommendation</th><th class="num">Estimate</th><th>Status</th><th></th></tr></thead>
+    <tbody>{% for a in apps %}
+      <tr>
+        <td><b>{{ a.ref }}</b></td><td>{{ a.created_at | dt }}</td><td>{{ a.affordability.category_label }}</td>
+        <td class="num">{{ a.inputs.loan_amount | inr }}</td><td class="num">{{ a.inputs.tenure_years | int }} yrs</td>
+        <td>{{ decision_pill(a.recommendation) }}</td><td class="num">{{ a.probability | pct }}</td>
+        <td>{{ status_pill(a.status) }}</td>
+        <td><a class="btn sm secondary" href="{{ url_for('applicant.result', app_id=a.id) }}">View</a></td>
+      </tr>{% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}<div class="empty">{{ icon('doc') }}<p>No applications{{ ' with this status' if status }}.</p></div>{% endif %}
+</section>
+{% endblock %}

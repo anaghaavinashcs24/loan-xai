@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}Error {{ e.code }}{% endblock %}
+{% block body %}
+<main class="auth-form" style="min-height:100vh" id="content">
+  <div class="box" style="text-align:center">
+    <p class="chip">Error {{ e.code }}</p>
+    <h1>{{ {404: "We couldn't find that page", 403: "You don't have access to this page", 400: 'Something was wrong with that request'}.get(e.code, 'Something went wrong') }}</h1>
+    <p class="text-2">{{ e.description if e.code == 400 else 'Check the address, or go back to your dashboard.' }}</p>
+    <a class="btn" href="{{ url_for('common.index') }}">{{ icon('home') }} Go to dashboard</a>
+  </div>
+</main>
+{% endblock %}

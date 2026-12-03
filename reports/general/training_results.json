@@ -1,0 +1,483 @@
+{
+  "profile": "general",
+  "cleaning": {
+    "rows_in": 4269,
+    "duplicates_removed": 0,
+    "negative_assets_set_to_missing": {
+      "residential_assets_value": 28,
+      "commercial_assets_value": 0,
+      "luxury_assets_value": 0,
+      "bank_asset_value": 0
+    },
+    "missing_after_cleaning": {
+      "residential_assets_value": 28
+    },
+    "rows_out": 4269
+  },
+  "feature_selection": {
+    "method": "Permutation importance (ROC-AUC drop) on 5 CV validation folds, training split only; candidate raw features kept if mean drop > 0.001; engineered ratios kept only if they raise CV AUC.",
+    "raw_importance": {
+      "cibil_score": {
+        "mean_auc_drop": 0.45897,
+        "std": 0.01083
+      },
+      "loan_term": {
+        "mean_auc_drop": 0.04713,
+        "std": 0.00886
+      },
+      "loan_amount": {
+        "mean_auc_drop": 0.03516,
+        "std": 0.00597
+      },
+      "income_annum": {
+        "mean_auc_drop": 0.01251,
+        "std": 0.00344
+      },
+      "residential_assets_value": {
+        "mean_auc_drop": 0.0028,
+        "std": 0.00312
+      },
+      "commercial_assets_value": {
+        "mean_auc_drop": 0.00277,
+        "std": 0.0028
+      },
+      "luxury_assets_value": {
+        "mean_auc_drop": 0.00265,
+        "std": 0.00286
+      },
+      "bank_asset_value": {
+        "mean_auc_drop": 0.00171,
+        "std": 0.00177
+      },
+      "self_employed": {
+        "mean_auc_drop": 0.0,
+        "std": 1e-05
+      },
+      "education": {
+        "mean_auc_drop": 0.0,
+        "std": 1e-05
+      },
+      "no_of_dependents": {
+        "mean_auc_drop": -0.0,
+        "std": 1e-05
+      }
+    },
+    "candidate_raw": [
+      "no_of_dependents",
+      "income_annum",
+      "loan_amount",
+      "loan_term",
+      "cibil_score",
+      "residential_assets_value",
+      "commercial_assets_value",
+      "luxury_assets_value",
+      "bank_asset_value",
+      "education",
+      "self_employed"
+    ],
+    "engineered_tests": {
+      "loan_to_income": {
+        "cv_auc_with": 0.9985098039215685,
+        "cv_auc_without": 0.9961240310077519
+      },
+      "total_assets": {
+        "cv_auc_with": 0.9989165526675785,
+        "cv_auc_without": 0.9985098039215685
+      },
+      "assets_to_loan": {
+        "cv_auc_with": 0.9999507523939808,
+        "cv_auc_without": 0.9985098039215685
+      },
+      "annual_principal_to_income": {
+        "cv_auc_with": 0.9999471044231646,
+        "cv_auc_without": 0.9999507523939808
+      }
+    },
+    "selected": [
+      "cibil_score",
+      "loan_term",
+      "loan_amount",
+      "income_annum",
+      "residential_assets_value",
+      "commercial_assets_value",
+      "luxury_assets_value",
+      "bank_asset_value",
+      "loan_to_income",
+      "assets_to_loan"
+    ],
+    "cv_auc_selected": 0.9999507523939808,
+    "cv_auc_all_features": 0.9999325125398997
+  },
+  "cv_results": [
+    {
+      "model": "Logistic Regression",
+      "interpretability_rank": 0,
+      "best_params": {
+        "C": 0.03334792728637585,
+        "class_weight": null
+      },
+      "cv_roc_auc": 0.9670989512083903,
+      "cv_roc_auc_std": 0.008326004114064986,
+      "cv_f1": 0.9287004052291555,
+      "cv_f1_std": 0.01430571069488841,
+      "cv_accuracy": 0.9109809663250367,
+      "cv_accuracy_std": 0.017941404019959462,
+      "cv_precision": 0.9264823773018698,
+      "cv_precision_std": 0.020707112966981633,
+      "cv_recall": 0.9312941176470588,
+      "cv_recall_std": 0.017882352941176474,
+      "cv_false_approval_rate": 0.12248062015503876,
+      "cv_false_approval_rate_std": 0.03640935989400738
+    },
+    {
+      "model": "Decision Tree",
+      "interpretability_rank": 1,
+      "best_params": {
+        "class_weight": "balanced",
+        "criterion": "gini",
+        "max_depth": 8,
+        "min_samples_leaf": 8
+      },
+      "cv_roc_auc": 0.9999735522115824,
+      "cv_roc_auc_std": 2.241350793881811e-05,
+      "cv_f1": 0.9976420617514202,
+      "cv_f1_std": 0.001668494520536894,
+      "cv_accuracy": 0.9970717423133235,
+      "cv_accuracy_std": 0.002070590867310527,
+      "cv_precision": 0.9990565985259352,
+      "cv_precision_std": 0.0011554314728717697,
+      "cv_recall": 0.9962352941176471,
+      "cv_recall_std": 0.002823529411764721,
+      "cv_false_approval_rate": 0.0015503875968992248,
+      "cv_false_approval_rate_std": 0.0018988292579714557
+    },
+    {
+      "model": "Random Forest",
+      "interpretability_rank": 2,
+      "best_params": {
+        "class_weight": null,
+        "max_depth": 6,
+        "max_features": 0.8,
+        "min_samples_leaf": 4,
+        "n_estimators": 301
+      },
+      "cv_roc_auc": 0.9999744642042863,
+      "cv_roc_auc_std": 2.2635063649811092e-05,
+      "cv_f1": 0.9960052221489442,
+      "cv_f1_std": 0.0019036909875881352,
+      "cv_accuracy": 0.99502196193265,
+      "cv_accuracy_std": 0.0023789277905229876,
+      "cv_precision": 0.9953193854361448,
+      "cv_precision_std": 0.0039050265470035356,
+      "cv_recall": 0.9967058823529411,
+      "cv_recall_std": 0.0023995385946319154,
+      "cv_false_approval_rate": 0.007751937984496124,
+      "cv_false_approval_rate_std": 0.006485736639799035
+    },
+    {
+      "model": "LightGBM",
+      "interpretability_rank": 3,
+      "best_params": {
+        "class_weight": null,
+        "colsample_bytree": 0.7836995567863468,
+        "learning_rate": 0.0271747096730583,
+        "min_child_samples": 44,
+        "n_estimators": 251,
+        "num_leaves": 6,
+        "reg_lambda": 0.0012087541473056963,
+        "subsample": 0.9879639408647978,
+        "subsample_freq": 1
+      },
+      "cv_roc_auc": 0.9999562243502051,
+      "cv_roc_auc_std": 5.921635414772614e-05,
+      "cv_f1": 0.9950744540989189,
+      "cv_f1_std": 0.0026986406113410455,
+      "cv_accuracy": 0.9938506588579795,
+      "cv_accuracy_std": 0.0033897033390308104,
+      "cv_precision": 0.9934838619370165,
+      "cv_precision_std": 0.006289466224522414,
+      "cv_recall": 0.9967058823529411,
+      "cv_recall_std": 0.003191684697941314,
+      "cv_false_approval_rate": 0.010852713178294573,
+      "cv_false_approval_rate_std": 0.010515240283915143
+    },
+    {
+      "model": "XGBoost",
+      "interpretability_rank": 3,
+      "best_params": {
+        "colsample_bytree": 0.8370786895517575,
+        "learning_rate": 0.012740679849625696,
+        "max_depth": 4,
+        "min_child_weight": 1,
+        "n_estimators": 354,
+        "reg_lambda": 1.6313946190943742,
+        "subsample": 0.7881202537784153
+      },
+      "cv_roc_auc": 0.9999270405836753,
+      "cv_roc_auc_std": 9.771524111977844e-05,
+      "cv_f1": 0.9950574137487436,
+      "cv_f1_std": 0.0032796805529983724,
+      "cv_accuracy": 0.9938506588579795,
+      "cv_accuracy_std": 0.004078591003567837,
+      "cv_precision": 0.9953017518618192,
+      "cv_precision_std": 0.0039261945564474715,
+      "cv_recall": 0.9948235294117648,
+      "cv_recall_std": 0.004048153066843581,
+      "cv_false_approval_rate": 0.007751937984496124,
+      "cv_false_approval_rate_std": 0.006485736639799035
+    },
+    {
+      "model": "CatBoost",
+      "interpretability_rank": 4,
+      "best_params": {
+        "auto_class_weights": "Balanced",
+        "depth": 6,
+        "iterations": 361,
+        "l2_leaf_reg": 2.483992247049727,
+        "learning_rate": 0.16055024777571028
+      },
+      "cv_roc_auc": 0.9999179206566348,
+      "cv_roc_auc_std": 9.873137147450887e-05,
+      "cv_f1": 0.9948284834909336,
+      "cv_f1_std": 0.0024143523226655144,
+      "cv_accuracy": 0.9935578330893119,
+      "cv_accuracy_std": 0.003014825809952288,
+      "cv_precision": 0.9943749465234182,
+      "cv_precision_std": 0.00407974791022217,
+      "cv_recall": 0.9952941176470589,
+      "cv_recall_std": 0.002577517917671377,
+      "cv_false_approval_rate": 0.009302325581395349,
+      "cv_false_approval_rate_std": 0.006757982858202594
+    }
+  ],
+  "selected_model": "Decision Tree",
+  "selection_shortlist": [
+    "Decision Tree",
+    "Random Forest",
+    "LightGBM",
+    "XGBoost",
+    "CatBoost"
+  ],
+  "selection_tolerance": 0.005,
+  "test_results_all_models_at_0.5": {
+    "Logistic Regression": {
+      "accuracy": 0.9180327868852459,
+      "precision": 0.9229357798165138,
+      "recall": 0.9472693032015066,
+      "f1": 0.9349442379182156,
+      "roc_auc": 0.973506381440474,
+      "pr_auc": 0.9850876142674706,
+      "brier": 0.0639036599674202,
+      "false_approval_rate": 0.13003095975232198,
+      "false_rejection_rate": 0.05273069679849341,
+      "confusion_matrix": {
+        "tn": 281,
+        "fp": 42,
+        "fn": 28,
+        "tp": 503
+      }
+    },
+    "Decision Tree": {
+      "accuracy": 0.9953161592505855,
+      "precision": 0.9925233644859813,
+      "recall": 1.0,
+      "f1": 0.9962476547842402,
+      "roc_auc": 0.9999854238454228,
+      "pr_auc": 0.9999859197071299,
+      "brier": 0.0020010004904136677,
+      "false_approval_rate": 0.01238390092879257,
+      "false_rejection_rate": 0.0,
+      "confusion_matrix": {
+        "tn": 319,
+        "fp": 4,
+        "fn": 0,
+        "tp": 531
+      }
+    },
+    "Random Forest": {
+      "accuracy": 0.9953161592505855,
+      "precision": 0.9925233644859813,
+      "recall": 1.0,
+      "f1": 0.9962476547842402,
+      "roc_auc": 0.9999766781526764,
+      "pr_auc": 0.9999859197071299,
+      "brier": 0.0023479204370778282,
+      "false_approval_rate": 0.01238390092879257,
+      "false_rejection_rate": 0.0,
+      "confusion_matrix": {
+        "tn": 319,
+        "fp": 4,
+        "fn": 0,
+        "tp": 531
+      }
+    },
+    "LightGBM": {
+      "accuracy": 0.9953161592505855,
+      "precision": 0.9925233644859813,
+      "recall": 1.0,
+      "f1": 0.9962476547842402,
+      "roc_auc": 0.9999825086145073,
+      "pr_auc": 0.9999894200046551,
+      "brier": 0.0020693461046466027,
+      "false_approval_rate": 0.01238390092879257,
+      "false_rejection_rate": 0.0,
+      "confusion_matrix": {
+        "tn": 319,
+        "fp": 4,
+        "fn": 0,
+        "tp": 531
+      }
+    },
+    "XGBoost": {
+      "accuracy": 0.9953161592505855,
+      "precision": 0.9925233644859813,
+      "recall": 1.0,
+      "f1": 0.9962476547842402,
+      "roc_auc": 0.9999825086145073,
+      "pr_auc": 0.9999894200046552,
+      "brier": 0.003053090302273631,
+      "false_approval_rate": 0.01238390092879257,
+      "false_rejection_rate": 0.0,
+      "confusion_matrix": {
+        "tn": 319,
+        "fp": 4,
+        "fn": 0,
+        "tp": 531
+      }
+    },
+    "CatBoost": {
+      "accuracy": 0.9953161592505855,
+      "precision": 0.9943714821763602,
+      "recall": 0.9981167608286252,
+      "f1": 0.9962406015037594,
+      "roc_auc": 0.9999766781526764,
+      "pr_auc": 0.9999858734148785,
+      "brier": 0.0031670976249800757,
+      "false_approval_rate": 0.009287925696594427,
+      "false_rejection_rate": 0.0018832391713747645,
+      "confusion_matrix": {
+        "tn": 320,
+        "fp": 3,
+        "fn": 1,
+        "tp": 530
+      }
+    }
+  },
+  "final_test": {
+    "accuracy": 0.9953161592505855,
+    "precision": 0.9925233644859813,
+    "recall": 1.0,
+    "f1": 0.9962476547842402,
+    "roc_auc": 0.9999854238454228,
+    "pr_auc": 0.9999859197071299,
+    "brier": 0.0020010004904136677,
+    "false_approval_rate": 0.01238390092879257,
+    "false_rejection_rate": 0.0,
+    "confusion_matrix": {
+      "tn": 319,
+      "fp": 4,
+      "fn": 0,
+      "tp": 531
+    }
+  },
+  "thresholds": {
+    "decision": 0.503,
+    "review_low": 0.3,
+    "review_high": 0.7,
+    "data_driven_band": [
+      0.48,
+      0.5
+    ],
+    "policy_band": [
+      0.3,
+      0.7
+    ],
+    "band_target_precision": 0.97
+  },
+  "review_band_test": {
+    "share_routed_to_review": 0.00585480093676815,
+    "accuracy_outside_band": 1.0,
+    "approved_by_model": 530,
+    "rejected_by_model": 319,
+    "false_approvals_outside_band": 0,
+    "false_rejections_outside_band": 0
+  },
+  "fairness": {
+    "education": {
+      "groups": {
+        "Graduate": {
+          "n": 434,
+          "actual_approval_rate": 0.6221198156682027,
+          "predicted_approval_rate": 0.6244239631336406,
+          "true_positive_rate": 1.0,
+          "false_approval_rate": 0.006097560975609756
+        },
+        "Not Graduate": {
+          "n": 420,
+          "actual_approval_rate": 0.6214285714285714,
+          "predicted_approval_rate": 0.6285714285714286,
+          "true_positive_rate": 1.0,
+          "false_approval_rate": 0.018867924528301886
+        }
+      },
+      "demographic_parity_difference": 0.004147465437787989,
+      "equal_opportunity_difference": 0.0,
+      "false_approval_rate_difference": 0.01277036355269213,
+      "used_by_model": false
+    },
+    "self_employed": {
+      "groups": {
+        "No": {
+          "n": 426,
+          "actual_approval_rate": 0.636150234741784,
+          "predicted_approval_rate": 0.6408450704225352,
+          "true_positive_rate": 1.0,
+          "false_approval_rate": 0.012903225806451613
+        },
+        "Yes": {
+          "n": 428,
+          "actual_approval_rate": 0.6074766355140186,
+          "predicted_approval_rate": 0.6121495327102804,
+          "true_positive_rate": 1.0,
+          "false_approval_rate": 0.011904761904761904
+        }
+      },
+      "demographic_parity_difference": 0.02869553771225486,
+      "equal_opportunity_difference": 0.0,
+      "false_approval_rate_difference": 0.0009984639016897088,
+      "used_by_model": false
+    }
+  },
+  "shap_vs_lime": {
+    "n": 100,
+    "top_feature_match_rate": 0.99,
+    "mean_top3_overlap": 0.8433333333333333,
+    "mean_sign_agreement": 0.8,
+    "mean_rank_correlation": 0.6664283621828018,
+    "global_mean_abs_shap": {
+      "cibil_score": 0.44752,
+      "loan_term": 0.06964,
+      "loan_to_income": 0.03999,
+      "assets_to_loan": 0.01608,
+      "loan_amount": 0.0,
+      "income_annum": 0.0,
+      "commercial_assets_value": 0.0,
+      "residential_assets_value": 0.0,
+      "bank_asset_value": 0.0,
+      "luxury_assets_value": 0.0
+    },
+    "global_mean_abs_lime_weight": {
+      "cibil_score": 0.51416,
+      "loan_term": 0.09943,
+      "loan_to_income": 0.06677,
+      "loan_amount": 0.02117,
+      "assets_to_loan": 0.02063,
+      "luxury_assets_value": 0.02043,
+      "income_annum": 0.01966,
+      "commercial_assets_value": 0.0193,
+      "residential_assets_value": 0.01882,
+      "bank_asset_value": 0.01836
+    }
+  },
+  "shap_units": "probability"
+}

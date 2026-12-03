@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, field %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Settings</h1><p>Display, security and privacy.</p></div></div>
+<div class="stack" style="max-width:760px">
+  <section class="card">
+    <h2>Display</h2>
+    <form method="post" class="stack">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="section" value="display">
+      <label class="check"><input type="checkbox" name="large_text" {{ 'checked' if current_user.large_text }}> <span><b>Larger text</b><br><span class="muted">Increases text size on every page. Dark mode follows your device setting.</span></span></label>
+      <div><button class="btn secondary">Save display settings</button></div>
+    </form>
+  </section>
+  <section class="card">
+    <h2>Change password</h2>
+    <form method="post" class="stack" novalidate>
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="section" value="password">
+      {{ field('current', 'Current password', errors, {}, type='password') }}
+      <div class="form-grid">
+        {{ field('new', 'New password', errors, {}, type='password', hint='At least 8 characters, with letters and numbers.') }}
+        {{ field('confirm', 'Confirm new password', errors, {}, type='password') }}
+      </div>
+      <div><button class="btn secondary">Update password</button></div>
+    </form>
+  </section>
+  <section class="card">
+    <h2>{{ icon('shield') }} Privacy</h2>
+    <ul class="text-2" style="padding-left:1.1rem">
+      <li>Your self-assessments are private until you choose to send one to a loan officer.</li>
+      <li>We never ask for bank passwords, PINs, OTPs or net-banking logins.</li>
+      <li>Uploaded bank statements are analysed in memory. Only the summary figures are saved.</li>
+    </ul>
+    {% if not current_user.is_approver %}
+    <hr class="hr">
+    <h3 style="color:var(--bad)">Delete account</h3>
+    <p class="text-2">This permanently deletes your account and every assessment, including any you sent to a loan officer. It can't be undone.</p>
+    <form method="post" class="form-grid" novalidate>
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="section" value="delete">
+      <div class="field"><label for="ct">Type DELETE to confirm</label><input class="input" id="ct" name="confirm_text" autocomplete="off"></div>
+      <div class="field"><label for="dp">Password</label><input class="input" id="dp" name="password" type="password"></div>
+      {% if errors.delete %}<div class="full alert bad">{{ icon('alert') }}<span>{{ errors.delete }}</span></div>{% endif %}
+      <div class="full"><button class="btn danger">Delete my account</button></div>
+    </form>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

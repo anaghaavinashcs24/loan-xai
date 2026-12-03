@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, field %}
+{% block title %}Profile{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Profile</h1><p>Your account details.</p></div></div>
+<div class="grid g3">
+  <section class="card span2">
+    <form method="post" class="stack" novalidate>
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      {{ field('name', 'Full name', errors, {'name': current_user.name}) }}
+      <div class="field"><label>Email</label><input class="input" value="{{ current_user.email }}" disabled><span class="hint">Your email is your login and can't be changed.</span></div>
+      {{ field('phone', 'Mobile number', errors, {'phone': current_user.phone}, type='tel', required=False) }}
+      <div><button class="btn">Save changes</button></div>
+    </form>
+  </section>
+  <aside class="card">
+    <div class="row"><span class="avatar" style="width:56px;height:56px;font-size:1.4rem">{{ current_user.name[:1] | upper }}</span>
+      <div><b>{{ current_user.name }}</b><br><span class="pill {{ 'info' if current_user.is_approver else 'neutral' }}">{{ 'Loan officer' if current_user.is_approver else 'Applicant' }}</span></div></div>
+    <hr class="hr">
+    <dl class="kv">
+      <dt>Member since</dt><dd>{{ current_user.created_at | date }}</dd>
+      {% if current_user.is_approver %}<dt>Employee ID</dt><dd>{{ current_user.employee_id or '—' }}</dd>{% endif %}
+      {% if stats %}<dt>Assessments</dt><dd>{{ stats.total }}</dd><dt>Sent to officer</dt><dd>{{ stats.submitted }}</dd>{% endif %}
+    </dl>
+  </aside>
+</div>
+{% endblock %}

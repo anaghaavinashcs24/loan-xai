@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, decision_pill, status_pill %}
+{% block title %}Review queue{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Review queue</h1><p>Applications that applicants have sent for a decision.</p></div></div>
+<section class="card">
+  <form method="get" class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); margin-bottom:1.25rem; align-items:end">
+    <div class="field"><label for="q">Search applicant</label><input class="input" id="q" name="q" value="{{ q }}" placeholder="Name or email"></div>
+    <div class="field"><label for="status">Status</label><select class="input" id="status" name="status">
+      <option value="all" {{ 'selected' if status == 'all' }}>All</option>
+      {% for k in ['submitted', 'info_requested', 'approved', 'rejected', 'withdrawn'] %}<option value="{{ k }}" {{ 'selected' if status == k }}>{{ STATUS_META[k].label }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="rec">Recommendation</label><select class="input" id="rec" name="rec"><option value="">Any</option>
+      {% for r in ['Likely Approved', 'Needs Further Review', 'Likely Rejected'] %}<option {{ 'selected' if rec == r }}>{{ r }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="cat">Loan category</label><select class="input" id="cat" name="cat"><option value="">Any</option>
+      {% for k, c in categories.items() %}<option value="{{ k }}" {{ 'selected' if cat == k }}>{{ c.label }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="sort">Sort by</label><select class="input" id="sort" name="sort">
+      {% for k, l in [('oldest','Oldest first'),('newest','Newest first'),('prob_low','Lowest estimate'),('prob_high','Highest estimate')] %}<option value="{{ k }}" {{ 'selected' if sort == k }}>{{ l }}</option>{% endfor %}</select></div>
+    <div class="row"><button class="btn">Apply</button><a class="btn ghost" href="{{ url_for('approver.queue') }}">Reset</a></div>
+  </form>
+  {% if apps %}
+  <div class="table-wrap"><table class="t">
+    <thead><tr><th>Applicant</th><th>Loan</th><th class="num">Amount</th><th class="num">CIBIL</th><th class="num">FOIR</th><th>Recommendation</th><th class="num">Estimate</th><th>Status</th><th>Submitted</th><th></th></tr></thead>
+    <tbody>{% for a in apps %}
+      <tr><td><b>{{ a.applicant.name }}</b><br><small>{{ a.ref }}</small></td>
+        <td>{{ a.affordability.category_label }}</td><td class="num">{{ a.inputs.loan_amount | inr }}</td>
+        <td class="num">{{ a.inputs.cibil_score | int }}</td><td class="num">{{ a.derived.foir | pct }}</td>
+        <td>{{ decision_pill(a.recommendation) }}</td><td class="num">{{ a.probability | pct }}</td>
+        <td>{{ status_pill(a.status) }}{% if a.is_override %} <span class="pill warn" title="Decision differs from system recommendation">Override</span>{% endif %}</td>
+        <td><small>{{ a.submitted_at | dt }}</small></td>
+        <td><a class="btn sm {{ '' if a.status == 'submitted' else 'secondary' }}" href="{{ url_for('approver.case', app_id=a.id) }}">{{ 'Review' if a.status == 'submitted' else 'View' }}</a></td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  <p class="muted" style="font-size:.82rem;margin-top:.75rem">{{ apps | length }} application(s)</p>
+  {% else %}<div class="empty">{{ icon('inbox') }}<p>No applications match these filters.</p></div>{% endif %}
+</section>
+{% endblock %}
