@@ -16,7 +16,7 @@
       <dt>Email</dt><dd style="word-break:break-all">{{ a.applicant.email }}</dd>
       <dt>Mobile</dt><dd>{{ a.applicant.phone or '—' }}</dd>
       <dt>Age</dt><dd>{{ a.inputs.age | int }}</dd>
-      <dt>Employment</dt><dd>{{ {'salaried':'Salaried','self_employed':'Self-employed','business':'Business owner'}[a.inputs.employment_type] }}, {{ a.inputs.employment_years }} yrs</dd>
+      <dt>Employment</dt><dd>{{ {'salaried':'Salaried','self_employed':'Self-employed','business':'Business owner','student':'Student'}[a.inputs.employment_type] }}{% if a.inputs.employment_type != 'student' %}, {{ a.inputs.employment_years }} yrs{% endif %}</dd>
       <dt>Member since</dt><dd>{{ a.applicant.created_at | date }}</dd>
     </dl>
   </section>

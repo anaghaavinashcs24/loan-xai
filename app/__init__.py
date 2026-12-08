@@ -84,7 +84,10 @@ def create_app(test_config: dict | None = None) -> Flask:
 
     @app.context_processor
     def inject():
-        return {"now": datetime.now()}
+        # Cache-busting token so browsers reload CSS/JS after they change.
+        static = Path(app.static_folder)
+        v = int(max((static / f).stat().st_mtime for f in ("css/app.css", "js/app.js")))
+        return {"now": datetime.now(), "asset_v": v}
 
     @app.after_request
     def security_headers(resp):

@@ -40,12 +40,12 @@
         <div class="choice-grid">
           {% for k, v in employment.items() %}
           <label class="choice"><input type="radio" name="employment_type" value="{{ k }}" required {{ 'checked' if form.employment_type == k }}><span><b>{{ v }}</b>
-            <small class="muted">{{ {'salaried':'Monthly salary from an employer','self_employed':'Doctor, CA, consultant…','business':'Shop, firm or company'}[k] }}</small></span></label>
+            <small class="muted">{{ {'salaried':'Monthly salary from an employer','self_employed':'Doctor, CA, consultant…','business':'Shop, firm or company','student':'Studying full-time; stipend or allowance only'}[k] }}</small></span></label>
           {% endfor %}
         </div>
         {% if errors.employment_type %}<span class="err">{{ errors.employment_type }}</span>{% endif %}
       </fieldset>
-      {{ field('employment_years', 'Years in current job or business', errors, form, type='number', min=0, max=50, step='0.5', suffix='years', hint='Not used by the ML model. Shown to the loan officer.') }}
+      {{ field('employment_years', 'Years in current job or business', errors, form, type='number', min=0, max=50, step='0.5', suffix='years', hint='Not used by the ML model. Shown to the loan officer. Students can leave this blank.') }}
       {{ field('dependents', 'Number of dependents', errors, form, type='number', min=0, max=10, hint='Family members who depend on your income.') }}
     </div>
     <div class="step-actions"><span></span><button type="button" class="btn" data-next>Continue {{ icon('arrow') }}</button></div>
@@ -56,7 +56,7 @@
     <h2>Income & credit</h2>
     <p class="text-2">Your earnings, current loans and credit score.</p>
     <div class="form-grid">
-      {{ field('monthly_income', 'Monthly income (gross)', errors, form, money=True, placeholder='45,000', hint='Total monthly income before deductions. We multiply it by 12 to get your annual income.') }}
+      {{ field('monthly_income', 'Monthly income (gross)', errors, form, money=True, placeholder='45,000', hint='Total monthly income before deductions (students: stipend, part-time pay or allowance; enter 0 if none). We multiply it by 12 to get your annual income.') }}
       {{ field('existing_emi', 'Existing monthly EMIs', errors, form, money=True, placeholder='12,000', hint='All current EMIs: home, car, personal, credit card. Enter 0 if none.') }}
       {{ field('cibil_score', 'CIBIL score', errors, form, type='number', min=300, max=900, placeholder='e.g. 742', hint='From 300 to 900. You can download a free CIBIL report once a year from the CIBIL website.') }}
       <div class="calc-box full" aria-live="polite">

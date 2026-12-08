@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}LoanLens{% endblock %} · LoanLens</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css', v=asset_v) }}">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%233b3bd1'/%3E%3Ccircle cx='14' cy='14' r='6' fill='none' stroke='white' stroke-width='3'/%3E%3Cpath d='M18.5 18.5l5 5' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -68,7 +68,7 @@
 <div class="overlay" id="overlay" hidden role="alertdialog" aria-live="assertive" aria-label="Working">
   <div class="box"><div class="spinner"></div><h3>{% block overlay_title %}Working…{% endblock %}</h3><p class="muted">{% block overlay_text %}Please wait a moment.{% endblock %}</p></div>
 </div>
-<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+<script src="{{ url_for('static', filename='js/app.js', v=asset_v) }}"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

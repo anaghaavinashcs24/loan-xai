@@ -40,14 +40,15 @@ STATUS_META = {
 }
 DECISION_TONE = {"Likely Approved": "good", "Likely Rejected": "bad", "Needs Further Review": "warn"}
 
-EMPLOYMENT = {"salaried": "Salaried", "self_employed": "Self-employed professional", "business": "Business owner"}
+EMPLOYMENT = {"salaried": "Salaried", "self_employed": "Self-employed professional", "business": "Business owner",
+              "student": "Student"}
 
 # name, label, min, max, required
 NUM_FIELDS = [
     ("age", "Age", 18, 80, True),
-    ("employment_years", "Years in current job/business", 0, 50, True),
+    ("employment_years", "Years in current job/business", 0, 50, False),
     ("dependents", "Number of dependents", 0, 10, True),
-    ("monthly_income", "Monthly income", 1000, 1e8, True),
+    ("monthly_income", "Monthly income", 0, 1e8, True),
     ("existing_emi", "Existing monthly EMIs", 0, 1e8, True),
     ("cibil_score", "CIBIL score", 300, 900, True),
     ("loan_amount", "Loan amount", 10000, 1e10, True),
@@ -118,7 +119,15 @@ def validate_form(form) -> tuple[dict, dict]:
     else:
         data.pop("co_income", None)
     data["purpose"] = (form.get("purpose") or "").strip()[:300]
-    if "existing_emi" in data and "monthly_income" in data and data["existing_emi"] >= data["monthly_income"]:
+    student = data.get("employment_type") == "student"
+    if not student:
+        if "monthly_income" in data and data["monthly_income"] < 1000:
+            errors["monthly_income"] = "Monthly income must be between 1,000 and 100,000,000."
+        if "employment_years" not in data and "employment_years" not in errors:
+            errors["employment_years"] = "Years in current job/business is required."
+    else:
+        data.setdefault("employment_years", 0.0)
+    if data.get("existing_emi") and "monthly_income" in data and data["existing_emi"] >= data["monthly_income"]:
         errors["existing_emi"] = "Existing EMIs can't be equal to or higher than your monthly income."
     cat = LOAN_CATEGORIES.get(data.get("loan_category"), {})
     if cat.get("secured") and not data.get("collateral_value"):

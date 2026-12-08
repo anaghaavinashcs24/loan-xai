@@ -72,7 +72,10 @@
     cur = Math.max(0, Math.min(steps.length - 1, i));
     steps.forEach((s, k) => (s.hidden = k !== cur));
     dots.forEach((d, k) => { d.classList.toggle("current", k === cur); d.classList.toggle("done", k < cur); d.setAttribute("aria-current", k === cur ? "step" : "false"); });
-    if (cur === steps.length - 1) buildReview();
+    const onReview = cur === steps.length - 1;
+    const layout = form.parentElement;
+    if (layout) layout.classList.toggle("review-mode", onReview);
+    if (onReview) buildReview();
     const h = $("h2", steps[cur]); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -135,29 +138,45 @@
   function buildReview() {
     const out = $("#review-list"); if (!out) return;
     out.innerHTML = "";
-    $$(".step", form).slice(0, -1).forEach((s) => {
+    // A node is hidden if it, or an ancestor inside its own step, is hidden.
+    // (The step itself is always hidden while the review page is showing.)
+    const hiddenIn = (el, step) => { for (let n = el; n && n !== step; n = n.parentElement) if (n.hidden) return true; return false; };
+    steps.slice(0, -1).forEach((s) => {
       const h = $("h2", s).textContent;
       const sec = document.createElement("div"); sec.className = "card";
       sec.innerHTML = `<div class="card-head"><h3>${h}</h3><button type="button" class="btn sm ghost" data-goto="${steps.indexOf(s)}">Edit</button></div><dl class="kv"></dl>`;
       const dl = $("dl", sec);
+      const row = (label, value) => {
+        const dt = document.createElement("dt"), dd = document.createElement("dd");
+        dt.textContent = label; dd.textContent = value || "—";
+        dl.append(dt, dd);
+      };
       $$(".field", s).forEach((f) => {
-        if (f.closest("[hidden]")) return;
+        if (hiddenIn(f, s)) return;
+        if (f.matches("fieldset")) {
+          const chk = $("input[type=radio]:checked", f), lg = $("legend", f);
+          if (lg) row(lg.textContent.replace("*", "").trim(), chk ? $("b", chk.nextElementSibling).textContent : "");
+          return;
+        }
         const lab = $("label", f), inp = $("input:not([type=checkbox]):not([type=file]), select, textarea", f);
-        if (!lab || !inp || inp.type === "radio") return;
-        let val = inp.tagName === "SELECT" ? inp.options[inp.selectedIndex].text : inp.value;
-        if (inp.dataset.money) val = inr(num(val));
-        dl.insertAdjacentHTML("beforeend", `<dt></dt><dd></dd>`);
-        dl.lastElementChild.previousElementSibling.textContent = lab.textContent.replace("*", "").trim();
-        dl.lastElementChild.textContent = val || "—";
+        if (!lab || !inp) return;
+        let val = inp.tagName === "SELECT" ? (inp.value ? inp.options[inp.selectedIndex].text : "") : inp.value.trim();
+        if (inp.dataset.money && val) val = inr(num(val));
+        row(lab.textContent.replace("*", "").trim(), val);
       });
-      $$("fieldset", s).forEach((fs) => {
-        const chk = $("input[type=radio]:checked", fs); if (!chk || fs.closest("[hidden]")) return;
-        dl.insertAdjacentHTML("beforeend", `<dt></dt><dd></dd>`);
-        dl.lastElementChild.previousElementSibling.textContent = $("legend", fs).textContent.replace("*", "").trim();
-        dl.lastElementChild.textContent = $("b", chk.nextElementSibling).textContent;
+      $$(".calc-box", s).forEach((box) => {
+        if (hiddenIn(box, s)) return;
+        $$(".row", box).forEach((r) => {
+          const lbl = $("span", r), val = $("b", r);
+          if (lbl && val) row(lbl.textContent.trim() + " (calculated)", val.textContent.trim());
+        });
       });
       const file = $("input[type=file]", s);
-      if (file && file.files.length) { dl.insertAdjacentHTML("beforeend", `<dt>Bank statement</dt><dd></dd>`); dl.lastElementChild.textContent = file.files[0].name; }
+      if (file) {
+        row("Bank statement", file.files.length ? file.files[0].name : "Not uploaded");
+        const consent = $("input[name=statement_consent]", s);
+        if (consent && file.files.length) row("Statement analysis consent", consent.checked ? "Given" : "Not given");
+      }
       out.appendChild(sec);
     });
     $$("[data-goto]", out).forEach((b) => b.addEventListener("click", () => go(+b.dataset.goto)));

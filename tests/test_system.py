@@ -25,6 +25,21 @@ class UnitTests(unittest.TestCase):
         self.assertEqual(format_inr(12345678), "₹1,23,45,678")
         self.assertEqual(format_inr(999), "₹999")
 
+    def test_student_applicant(self):
+        from app.services import validate_form
+        student = dict(GOOD, employment_type="student", employment_years="", monthly_income="0",
+                       existing_emi="0", loan_category="education", loan_amount="8,00,000", tenure_years="7")
+        data, errors = validate_form(student)
+        self.assertEqual(errors, {})
+        self.assertEqual(data["employment_type"], "student")
+        r = assess(monthly_income=0, existing_emi=0, loan_amount=800000, tenure_years=7, category="education")
+        self.assertTrue(r["needs_review"])
+        self.assertTrue(any("No personal income" in f for f in r["flags"]))
+        # non-students still need income >= 1,000 and years of employment
+        _, errors = validate_form(dict(GOOD, monthly_income="0", employment_years=""))
+        self.assertIn("monthly_income", errors)
+        self.assertIn("employment_years", errors)
+
     def test_emi_formula(self):
         # ₹10 lakh at 10% for 10 years: standard EMI ≈ ₹13,215
         self.assertAlmostEqual(emi(1_000_000, 10, 120), 13215.07, places=1)

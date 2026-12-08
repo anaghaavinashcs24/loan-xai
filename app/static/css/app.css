@@ -325,3 +325,12 @@ details.more[open] summary { margin-bottom: .75rem; }
 .decision-opts .reject input:checked + span { border-color: var(--bad-mark); background: var(--bad-bg); color: var(--bad); }
 .decision-opts .info input:checked + span { border-color: var(--warn-mark); background: var(--warn-bg); color: var(--warn); }
 .sticky-col { position: sticky; top: 1.25rem; }
+
+/* review step: full width, all sections visible at once */
+.review-mode > aside { display: none; }
+.review-mode > #assess-form { grid-column: 1 / -1; }
+#review-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; align-items: start; }
+#review-list.stack > * + * { margin-top: 0; }
+#review-list .card { padding: 1rem 1.15rem; }
+#review-list .kv { gap: .3rem 1rem; font-size: .88rem; }
+#review-list .card-head { margin-bottom: .5rem; }

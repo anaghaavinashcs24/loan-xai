@@ -53,8 +53,10 @@ def assess(*, monthly_income: float, existing_emi: float, loan_amount: float, te
     cat = LOAN_CATEGORIES.get(category, LOAN_CATEGORIES["personal"])
     new_emi = emi(loan_amount, cat["rate"], int(tenure_years * 12))
     total = existing_emi + new_emi
-    foir = total / monthly_income if monthly_income > 0 else float("inf")
-    existing_ratio = existing_emi / monthly_income if monthly_income > 0 else float("inf")
+    # No income (e.g. a student): ratios are undefined, so cap them and force a human review below.
+    no_income = monthly_income <= 0
+    foir = total / monthly_income if not no_income else 9.99
+    existing_ratio = existing_emi / monthly_income if not no_income else (9.99 if existing_emi else 0.0)
     left = monthly_income - total
 
     checks, flags, suggestions = [], [], []
@@ -70,10 +72,15 @@ def assess(*, monthly_income: float, existing_emi: float, loan_amount: float, te
     status = "ok" if foir <= FOIR_COMFORTABLE else ("warn" if foir <= FOIR_STRETCHED else "bad")
     add("All EMIs vs income after this loan (FOIR)", f"{foir:.0%}", status,
         "Many Indian lenders prefer this below 40–55%. Each lender sets its own limit; RBI does not prescribe a single cap.")
-    add("Money left each month after all EMIs", format_inr(left), "ok" if left > 0.4 * monthly_income else ("warn" if left > 0 else "bad"),
+    add("Money left each month after all EMIs", format_inr(left), "ok" if left > 0.4 * monthly_income and not no_income else ("warn" if left > 0 else "bad"),
         "This has to cover rent, food, school fees, insurance and savings.")
 
-    if status == "bad":
+    if no_income:
+        flags.append("No personal income declared, so the loan can't be serviced from the applicant's own earnings. "
+                     "A loan officer will look for a co-borrower or guarantor (typical for student loans).")
+        suggestions.append("Without personal income, lenders usually require a parent or guardian as co-borrower and "
+                           "assess repayment on their income. (Rule-based affordability check, not the ML model.)")
+    if status == "bad" and not no_income:
         flags.append("High FOIR: total EMIs would take more than 55% of monthly income.")
         suggestions.append(
             f"After this loan, your EMIs would be {foir:.0%} of your income. Closing or prepaying an existing loan, a longer "
@@ -117,7 +124,7 @@ def assess(*, monthly_income: float, existing_emi: float, loan_amount: float, te
                 "Recurring loan or EMI debits in your statement are higher than the EMIs you entered.")
             flags.append("Statement shows more EMI debits than declared.")
 
-    needs_review = any(c["status"] == "bad" for c in checks)
+    needs_review = no_income or any(c["status"] == "bad" for c in checks)
     return {"category": category, "category_label": cat["label"], "assumed_rate": cat["rate"],
             "new_emi": new_emi, "foir": foir, "existing_dti": existing_ratio, "ltv": ltv,
             "monthly_surplus": left, "checks": checks, "flags": flags, "suggestions": suggestions,
